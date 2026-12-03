@@ -77,6 +77,27 @@ Then open the Grid (key `G`) at desktop width (1440px) and phone width (390px): 
 fills its tile, type is readable, and nothing (a toast, a tab bar) sits under a tile's name label.
 Then send one short message: what you folded in, what the round covers, the link. No list of questions at the end.
 
+## Team rounds: alignment and consensus
+
+When a team reviews the same round, each person votes on their own computer. No server: links are the transport.
+
+1. **Hand it out.** Give everyone the app with `?team` on the URL (`?team&who=Sam` pre-names a person). Send then
+   asks for a name once and every link carries `&who=<name>`. Opening someone else's link never merges their votes,
+   so nobody sees anyone else's calls before they've made their own.
+2. **Collect in one place** they already use: a Slack thread, a GitHub issue for the round, a doc. If the person
+   knows who's voting, pass `--expect "Sam,Ana,Lee"` (or a count): the tool says who's missing and shows nothing
+   until everyone's in (`--now` overrides).
+3. **Run it.** `node tools/team.mjs "<link>" …`, `--file <pasted thread>`, or `--issue owner/repo#N` (uses `gh`, or
+   `GITHUB_TOKEN`). It prints the result and writes `taste/team/round-N-alignment.md` + `.html`.
+4. **Read it, then write a short read on top.** Consensus keep = ship; consensus remove = kill; alignment gaps = the
+   meeting agenda, most split first. The tool can't tell whether notes conflict: read every note on a gap and on
+   "kept by everyone, notes to reconcile", and say in one line per piece what the real disagreement is (e.g. "both
+   keep it; Ana wants it denser, Lee wants more room"). Point out calibration axes that differ: those are team
+   taste questions, not component questions.
+5. **After the meeting**, fold in only what the team agreed: consensus keeps go to `TL_KEEPS`, agreed calls go to
+   `taste/profile.md → Decisions` marked "team, R<N>". Build the next round from the consensus keeps plus the notes
+   on them, and bring each unresolved gap back as an item with options (one per side), not a guess.
+
 ## Rules that keep the loop working
 
 - **Ids are permanent.** Votes are stored by round + item id. Append items, never renumber or reuse an id, never
