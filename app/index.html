@@ -153,9 +153,15 @@
   .sheet.kept .rn { display: none; }
   .sheet .about { color: var(--dim); font: 400 13.5px/1.45 "DM Sans", system-ui, sans-serif; letter-spacing: 0; max-width: 640px; margin: 4px 0 16px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  @media (min-width: 720px) { .sheet { padding-inline: 32px; } .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; } }
-  .tile { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); text-align: left; }
-  .tile__in { position: absolute; left: 0; top: 0; width: 400px; height: 400px; transform-origin: 0 0; pointer-events: none; }
+  /* Desktop tiles are wide enough to show each item at (or near) real size. */
+  @media (min-width: 720px) { .sheet { padding-inline: 32px; } .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; } }
+  @media (min-width: 1800px) { .grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } }
+  .tile { position: relative; aspect-ratio: 1 / 1.1; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); text-align: left; }
+  /* fitTiles sizes this canvas to the tile (never narrower than TILE_MIN) and sets --k, the scale it is drawn at. */
+  .tile__in { position: absolute; left: 0; top: 0; width: 360px; height: 396px; transform-origin: 0 0; pointer-events: none; }
+  /* Keep every item (toasts and tab bars especially) clear of the tile's name label at the bottom. */
+  .tile .spec { padding-bottom: calc(34px / var(--k, 1)); }
+  .tile .spec.end { padding-bottom: calc(40px / var(--k, 1)); }
   .tile.d .tile__in { opacity: .28; }
   .tile.cur { box-shadow: 0 0 0 1.5px var(--tobacco); }
   .tile > i { position: absolute; left: 6px; bottom: 6px; z-index: 2; font-style: normal; font-size: 10px; color: var(--ui); background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 999px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -759,10 +765,15 @@
     var at = !kept && cur && gridEl.children[cur.i];
     sheet.scrollTop = kept ? 0 : scrollMem[R.id] != null ? scrollMem[R.id] : (at ? Math.max(0, at.offsetTop - 120) : 0);
   }
+  /* Each tile draws its item on a canvas as wide as the tile, so items show at real size on desktop. Only tiles
+     narrower than TILE_MIN (phones) scale the canvas down. Re-run on any size change of the grid. */
+  var TILE_MIN = 360;
   function fitTiles() {
     var t = gridEl.firstElementChild; if (!t) return;
-    var k = t.getBoundingClientRect().width / 400;
-    [].forEach.call(gridEl.querySelectorAll(".tile__in"), function (x) { x.style.transform = "scale(" + k + ")"; });
+    var w = t.getBoundingClientRect().width; if (!w) return;
+    var c = Math.max(TILE_MIN, Math.round(w)), k = w / c, h = Math.round(c * 1.1);
+    gridEl.style.setProperty("--k", k.toFixed(4));
+    [].forEach.call(gridEl.querySelectorAll(".tile__in"), function (x) { x.style.width = c + "px"; x.style.height = h + "px"; x.style.transform = "scale(" + k + ")"; });
   }
   function tileState(el) {
     var it = el._it, rid = el._r.id, v = voteOf(rid, it.id), b = el.querySelector(":scope > b"), u = el.querySelector(":scope > u");
@@ -784,6 +795,9 @@
 
   var rz = 0;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (gridOpen()) fitTiles(); }, 120); });
+  /* The grid can change width without a window resize (opened narrow then widened, scrollbar appearing, devtools,
+     a browser driven by an agent). Without this, tiles kept a stale scale and drew in a corner of each tile. */
+  if (window.ResizeObserver) new ResizeObserver(function () { if (gridOpen()) fitTiles(); }).observe(gridEl);
 
   /* ───── Start ───── */
   syncRoundUI(); syncCounts();

@@ -149,9 +149,15 @@
   .sheet.kept .rn { display: none; }
   .sheet .about { color: var(--dim); font: 400 13.5px/1.45 "DM Sans", system-ui, sans-serif; letter-spacing: 0; max-width: 640px; margin: 4px 0 16px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  @media (min-width: 720px) { .sheet { padding-inline: 32px; } .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; } }
-  .tile { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); text-align: left; }
-  .tile__in { position: absolute; left: 0; top: 0; width: 400px; height: 400px; transform-origin: 0 0; pointer-events: none; }
+  /* Desktop tiles are wide enough to show each item at (or near) real size. */
+  @media (min-width: 720px) { .sheet { padding-inline: 32px; } .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; } }
+  @media (min-width: 1800px) { .grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } }
+  .tile { position: relative; aspect-ratio: 1 / 1.1; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); text-align: left; }
+  /* fitTiles sizes this canvas to the tile (never narrower than TILE_MIN) and sets --k, the scale it is drawn at. */
+  .tile__in { position: absolute; left: 0; top: 0; width: 360px; height: 396px; transform-origin: 0 0; pointer-events: none; }
+  /* Keep every item (toasts and tab bars especially) clear of the tile's name label at the bottom. */
+  .tile .spec { padding-bottom: calc(34px / var(--k, 1)); }
+  .tile .spec.end { padding-bottom: calc(40px / var(--k, 1)); }
   .tile.d .tile__in { opacity: .28; }
   .tile.cur { box-shadow: 0 0 0 1.5px var(--tobacco); }
   .tile > i { position: absolute; left: 6px; bottom: 6px; z-index: 2; font-style: normal; font-size: 10px; color: var(--ui); background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 999px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -265,7 +271,7 @@
    TL_V: bump to bust the browser cache after editing a round. */
 /* TL_START_THEME: which theme the app opens in ("dark" or "light") until the person picks one with T. Set from setup. */
 window.TL_START_THEME = "dark";
-window.TL_V = 1;
+window.TL_V = 2;
 window.TL_ROUNDS = [1];
 window.TL_KEEPS = [];
 </script>
@@ -322,12 +328,12 @@ window.TL_KEEPS = [];
       { id: 5, axis: "numbers", pole: "mono", name: "Mono numbers", kind: "Stat row", from: "Calibration · Numbers: mono",
         ground: "dark",
         html: '<div class="s"><div><p>Visitors</p><b class="t">48,210</b></div><div><p>Signups</p><b class="t">1,902</b></div><div><p>Rate</p><b class="t">3.94%</b></div></div>',
-        css: "@@ .s{display:flex;gap:36px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:400 26px/1 var(--font-num);letter-spacing:-.02em}",
+        css: "@@ .s{display:flex;gap:28px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:400 26px/1 var(--font-num);letter-spacing:-.02em}",
         init: function (r) { var n = 48210; return loop(function () { n += Math.round(Math.random() * 40); $(r, ".t").textContent = n.toLocaleString("en-US"); }, 1400); } },
       { id: 6, axis: "numbers", pole: "sans", name: "Sans numbers", kind: "Stat row", from: "Calibration · Numbers: sans",
         ground: "dark",
         html: '<div class="s"><div><p>Visitors</p><b class="t">48,210</b></div><div><p>Signups</p><b class="t">1,902</b></div><div><p>Rate</p><b class="t">3.94%</b></div></div>',
-        css: "@@ .s{display:flex;gap:36px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:500 30px/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}",
+        css: "@@ .s{display:flex;gap:28px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:500 30px/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}",
         init: function (r) { var n = 48210; return loop(function () { n += Math.round(Math.random() * 40); $(r, ".t").textContent = n.toLocaleString("en-US"); }, 1400); } },
 
       /* ── Choosing one of a few ── */
@@ -951,10 +957,15 @@ window.TL_KEEPS = [];
     var at = !kept && cur && gridEl.children[cur.i];
     sheet.scrollTop = kept ? 0 : scrollMem[R.id] != null ? scrollMem[R.id] : (at ? Math.max(0, at.offsetTop - 120) : 0);
   }
+  /* Each tile draws its item on a canvas as wide as the tile, so items show at real size on desktop. Only tiles
+     narrower than TILE_MIN (phones) scale the canvas down. Re-run on any size change of the grid. */
+  var TILE_MIN = 360;
   function fitTiles() {
     var t = gridEl.firstElementChild; if (!t) return;
-    var k = t.getBoundingClientRect().width / 400;
-    [].forEach.call(gridEl.querySelectorAll(".tile__in"), function (x) { x.style.transform = "scale(" + k + ")"; });
+    var w = t.getBoundingClientRect().width; if (!w) return;
+    var c = Math.max(TILE_MIN, Math.round(w)), k = w / c, h = Math.round(c * 1.1);
+    gridEl.style.setProperty("--k", k.toFixed(4));
+    [].forEach.call(gridEl.querySelectorAll(".tile__in"), function (x) { x.style.width = c + "px"; x.style.height = h + "px"; x.style.transform = "scale(" + k + ")"; });
   }
   function tileState(el) {
     var it = el._it, rid = el._r.id, v = voteOf(rid, it.id), b = el.querySelector(":scope > b"), u = el.querySelector(":scope > u");
@@ -976,6 +987,9 @@ window.TL_KEEPS = [];
 
   var rz = 0;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (gridOpen()) fitTiles(); }, 120); });
+  /* The grid can change width without a window resize (opened narrow then widened, scrollbar appearing, devtools,
+     a browser driven by an agent). Without this, tiles kept a stale scale and drew in a corner of each tile. */
+  if (window.ResizeObserver) new ResizeObserver(function () { if (gridOpen()) fitTiles(); }).observe(gridEl);
 
   /* ───── Start ───── */
   syncRoundUI(); syncCounts();

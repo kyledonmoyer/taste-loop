@@ -50,12 +50,12 @@
       { id: 5, axis: "numbers", pole: "mono", name: "Mono numbers", kind: "Stat row", from: "Calibration · Numbers: mono",
         ground: "dark",
         html: '<div class="s"><div><p>Visitors</p><b class="t">48,210</b></div><div><p>Signups</p><b class="t">1,902</b></div><div><p>Rate</p><b class="t">3.94%</b></div></div>',
-        css: "@@ .s{display:flex;gap:36px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:400 26px/1 var(--font-num);letter-spacing:-.02em}",
+        css: "@@ .s{display:flex;gap:28px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:400 26px/1 var(--font-num);letter-spacing:-.02em}",
         init: function (r) { var n = 48210; return loop(function () { n += Math.round(Math.random() * 40); $(r, ".t").textContent = n.toLocaleString("en-US"); }, 1400); } },
       { id: 6, axis: "numbers", pole: "sans", name: "Sans numbers", kind: "Stat row", from: "Calibration · Numbers: sans",
         ground: "dark",
         html: '<div class="s"><div><p>Visitors</p><b class="t">48,210</b></div><div><p>Signups</p><b class="t">1,902</b></div><div><p>Rate</p><b class="t">3.94%</b></div></div>',
-        css: "@@ .s{display:flex;gap:36px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:500 30px/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}",
+        css: "@@ .s{display:flex;gap:28px}@@ p{margin:0 0 8px;color:var(--muted);font-size:12px}@@ b{font:500 30px/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}",
         init: function (r) { var n = 48210; return loop(function () { n += Math.round(Math.random() * 40); $(r, ".t").textContent = n.toLocaleString("en-US"); }, 1400); } },
 
       /* ── Choosing one of a few ── */
