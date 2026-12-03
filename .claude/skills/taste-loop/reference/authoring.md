@@ -43,6 +43,16 @@ That keeps rounds short and makes the difference easy to see.
 
 ## Traps (each one cost a round before)
 
+- **Domain formats.** Write numbers and labels exactly the way the person's industry does, or the item reads as
+  fake. Look it up when unsure (a real app or site in that field). Common ones:
+  - Betting: totals `O 47.5` / `U 47.5` (capital letter, a space; never `o47.5`), American odds always signed
+    (`+150`, `−110`), spreads signed (`−4.5`, `+3.5`), team abbreviations as the league writes them.
+  - Money: currency symbol + grouping (`$12,480.00`), signed changes (`+$320`, `−2.4%`).
+  - Use a real minus sign (`−`, U+2212) for negatives in display text, not a hyphen.
+- **Real size.** Design items at the size they'd ship (body 14-16px, small labels 11-12px at least). The app shows
+  them at real size on desktop, in the card and in the Grid; don't shrink type to fit a busy component, make the
+  component simpler.
+
 - **Keys.** Arrow keys and Backspace vote in the app. Any control that uses keys (sliders, calendars, steppers,
   text editors) must stop them: wrap it in an element with `data-keys` and stop propagation on `keydown` from inside
   it. Inputs and textareas are already safe.

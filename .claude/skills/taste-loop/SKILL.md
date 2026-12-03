@@ -73,6 +73,8 @@ label it `from: "New idea"`. Size: 12-20 items once they're refining, up to ~50 
 
 Open the app (a browser or Playwright) and step through the new round in dark and light (key `T`): no console
 errors, nothing clipped by its card, no text under a chip, every control works, motion off under reduced motion.
+Then open the Grid (key `G`) at desktop width (1440px) and phone width (390px): tiles fill the window, every item
+fills its tile, type is readable, and nothing (a toast, a tab bar) sits under a tile's name label.
 Then send one short message: what you folded in, what the round covers, the link. No list of questions at the end.
 
 ## Rules that keep the loop working
@@ -82,6 +84,8 @@ Then send one short message: what you folded in, what the round covers, the link
 - **Vars only.** Items use the ground variables (`var(--ink)`, `var(--acc)`, `var(--up)`...), never colour literals,
   so they work in light and dark and re-skin when tokens change.
 - **Real content.** Real-sounding copy and numbers from their domain, never lorem ipsum or grey placeholder blocks.
+  Write numbers the way their industry writes them (see "Domain formats" in `reference/authoring.md`): a wrong
+  format (a total shown as `o47.5`) reads as fake to anyone who works in that field, and costs you their trust.
 - **Every vote stays recoverable.** They may ask to see all their removes again; the Grid shows every vote, and
   `node tools/votes.mjs --history` prints everything ever sent.
 - **Their words win.** When a note contradicts the profile, the note is newer: update the profile.

@@ -6,6 +6,6 @@
    TL_V: bump to bust the browser cache after editing a round. */
 /* TL_START_THEME: which theme the app opens in ("dark" or "light") until the person picks one with T. Set from setup. */
 window.TL_START_THEME = "dark";
-window.TL_V = 1;
+window.TL_V = 2;
 window.TL_ROUNDS = [1];
 window.TL_KEEPS = [];
