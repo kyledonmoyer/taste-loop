@@ -1,0 +1,12 @@
+# Taste loop
+
+A keep / remove review of live UI components, in rounds, that converges on one person's taste. Run it with the
+`taste-loop` skill (`.claude/skills/taste-loop/SKILL.md`): read that before touching `app/rounds/` or `taste/`.
+
+- When someone pastes a link with `?ui=`, it's a taste loop Send: run `node tools/votes.mjs "<link>" --save` first.
+- `taste/profile.md → Decisions` are standing calls. Never ask one again, never break one.
+- Round and item ids are permanent. Append, never renumber, never delete a round.
+- Items use ground variables only (see `app/grounds.css`).
+
+Origin: this kit grew out of the UI review on kyledonmoyer.com (24 rounds, 450+ components), made generic.
+`examples/example-profile.md` is a fictional worked example. MIT licensed (`LICENSE`).

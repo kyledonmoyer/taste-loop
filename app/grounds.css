@@ -1,0 +1,43 @@
+/* Taste loop · grounds
+   A ground is the set of variables an item sits on. Items use ONLY these (never colour literals), so every item
+   works in dark and light, and re-skins the moment your tokens change.
+   Your AI rewrites this file from your own tokens during setup (see the taste-loop skill). These defaults are a
+   neutral warm dark / light pair so the kit looks right before that.
+
+   Variables every ground defines:
+     --bg --ink --muted         page, text, secondary text
+     --acc                      the accent (active / selected states)
+     --line --chip --chip2      hairlines, faint fill, stronger fill
+     --fill --on-fill           the one filled button and the text on it
+     --up --down                positive / negative (prices, deltas, validation)
+     --panel --tip              raised panel tint, opaque popover / tooltip fill
+     --font --font-num          body font, number font (pick one with a plain zero for numbers)
+     --r --r-sm                 radius for panels, radius for small controls
+
+   Brand fonts: put a Google Fonts @import as the very first line of this file (before this comment), then name the
+   families in --font / --font-num. A licensed font that isn't on Google Fonts gets the closest Google stand-in, and
+   profile.md says so. Self-hosted files: @font-face rules here, pointing at files in app/fonts/.
+
+   To add a ground (a brand, a third theme): define .g-<name> here, and if it has a light counterpart, list the pair:
+     window.TL_GROUND_PAIRS = { dark: "light", ocean: "ocean-light" }   (in rounds/index.js) */
+
+.g-dark, .g-light {
+  --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "Azeret Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r: 14px; --r-sm: 8px;
+}
+.g-dark {
+  --bg: #121212; --ink: #e9e5df; --muted: #9b968e; --acc: #c7a27a;
+  --line: rgba(233,229,223,.12); --chip: rgba(233,229,223,.06); --chip2: rgba(233,229,223,.12);
+  --fill: #f2eee8; --on-fill: #121212;
+  --up: #4ade80; --down: #f87171;
+  --panel: rgba(233,229,223,.035); --tip: rgba(24,23,21,.97);
+}
+.g-light {
+  --bg: #f4f2ee; --ink: #23221e; --muted: rgba(35,34,30,.6); --acc: #6a5640;
+  --line: rgba(35,34,30,.11); --chip: rgba(35,34,30,.05); --chip2: rgba(35,34,30,.09);
+  --fill: #23221e; --on-fill: #f4f2ee;
+  --up: #1f8a4c; --down: #c0392b;
+  --panel: rgba(35,34,30,.03); --tip: rgba(255,255,255,.98);
+  color-scheme: light;
+}

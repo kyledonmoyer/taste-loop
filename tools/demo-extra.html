@@ -1,0 +1,112 @@
+<style>
+  .tl-ov { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    display: grid; place-items: center; padding: calc(env(safe-area-inset-top) + 16px) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(16px, env(safe-area-inset-left)); overflow-y: auto; }
+  .tl-ov[hidden] { display: none; }
+  .tl-box { width: min(560px, 100%); font: 400 15px/1.5 "DM Sans", system-ui, sans-serif; letter-spacing: 0; color: var(--ui); }
+  .tl-k { font: 400 11px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
+  .tl-h { font: 300 30px/1.15 "DM Sans", system-ui, sans-serif; margin: 0 0 10px; text-wrap: balance; }
+  .tl-l { color: var(--dim); margin: 0 0 26px; }
+  .tl-qa { display: grid; gap: 0; margin: 0 0 26px; padding: 0; list-style: none; }
+  .tl-qa li { display: grid; grid-template-columns: 26px 1fr; gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .tl-qa li > span { font: 400 12px "Azeret Mono", monospace; color: var(--tobacco); padding-top: 2px; }
+  .tl-qa b { font-weight: 500; display: block; }
+  .tl-qa i { font-style: normal; color: var(--dim); display: block; font-size: 14px; }
+  .tl-go { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .tl-btn { height: 46px; padding: 0 22px; border-radius: 999px; font: 500 15px "DM Sans", system-ui, sans-serif; letter-spacing: 0; background: var(--ui); color: #10100b; }
+  .tl-btn2 { height: 46px; padding: 0 18px; border-radius: 999px; font: 400 14px "DM Sans", system-ui, sans-serif; letter-spacing: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--ui); }
+  .tl-prof { display: grid; margin: 0 0 22px; }
+  .tl-prof div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .tl-prof dt { font: 400 11px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .tl-prof dd { margin: 0; }
+  .tl-prof dd em { font-style: normal; color: var(--tobacco); }
+  .tl-prof dd small { display: block; color: var(--dim); font-size: 13px; }
+  .tl-next { color: var(--dim); font-size: 14px; margin: 0 0 22px; padding: 14px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+  .tl-next b { color: var(--ui); font-weight: 500; }
+  .tl-help { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 4; font: 400 10.5px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  @media (min-width: 720px) { .tl-help { left: 32px; } }
+</style>
+
+<div class="tl-ov" id="tlIntro">
+  <div class="tl-box">
+    <p class="tl-k">Taste loop · Demo</p>
+    <h1 class="tl-h">Build a component library by saying yes or no.</h1>
+    <p class="tl-l">First, Claude asks five quick questions. These are example answers for a made-up plant-care app. Then round 1, Calibration: nine questions of taste, asked as components.</p>
+    <ol class="tl-qa">
+      <li><span>01</span><div><b>What are you building?</b><i>Fernway, a plant-care app: watering schedules, a plant list, reminders. Phone first.</i></div></li>
+      <li><span>02</span><div><b>Got a brand?</b><i>fernway.app: moss green, Inter. Claude reads the site and sets the colours.</i></div></li>
+      <li><span>03</span><div><b>Three things whose feel you love, one you don't</b><i>A seed catalogue, a weather app's big numbers, a paper notebook. Not: busy dashboards.</i></div></li>
+      <li><span>04</span><div><b>Rules you already hold</b><i>One accent colour only. Reminders say what to do, not what's late.</i></div></li>
+      <li><span>05</span><div><b>Where should rounds start?</b><i>Start broad.</i></div></li>
+    </ol>
+    <div class="tl-go">
+      <button type="button" class="tl-btn" id="tlStart">Start calibration</button>
+      <span class="tl-l" style="margin:0;font-size:13px">18 items · about 5 minutes · swipe or ← →</span>
+    </div>
+  </div>
+</div>
+
+<div class="tl-ov" id="tlProfile" hidden>
+  <div class="tl-box">
+    <p class="tl-k">What Claude reads from your Send</p>
+    <h2 class="tl-h">Your calibration</h2>
+    <p class="tl-l" id="tlCount"></p>
+    <dl class="tl-prof" id="tlProf"></dl>
+    <p class="tl-next" id="tlNext"></p>
+    <div class="tl-go">
+      <button type="button" class="tl-btn" id="tlBack">Back to the round</button>
+      <button type="button" class="tl-btn2" id="tlReset">Start over</button>
+    </div>
+  </div>
+</div>
+<p class="tl-help">Demo · Send shows your profile</p>
+
+<script>
+(function () {
+  "use strict";
+  var NS = (document.querySelector('meta[name="taste-loop"]') || {}).content || "tl";
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
+  function el(id) { return document.getElementById(id); }
+  var seen = false; try { seen = localStorage.getItem(NS + "-demo-seen") === "1"; } catch (e) {}
+  if (seen) el("tlIntro").hidden = true;
+  el("tlStart").addEventListener("click", function () { el("tlIntro").hidden = true; try { localStorage.setItem(NS + "-demo-seen", "1"); } catch (e) {} });
+
+  var LABEL = { buttons: "Buttons", density: "Density", numbers: "Numbers", choice: "Choosing", status: "Status", motion: "Motion", colour: "Colour", headline: "Headlines", fields: "Fields" };
+  function profile() {
+    var R1 = TL.rounds.filter(function (r) { return r.id === 1; })[0], V = (get(NS + "-votes")[1]) || {};
+    var axes = {}, order = [], voted = 0;
+    R1.items.forEach(function (it) {
+      if (!axes[it.axis]) { axes[it.axis] = []; order.push(it.axis); }
+      var x = V[it.id]; if (x && x[0] !== -1) voted++;
+      axes[it.axis].push({ pole: it.pole, v: x ? x[0] : null, note: x ? x[2] : "" });
+    });
+    var dl = el("tlProf"); dl.innerHTML = "";
+    var settled = 0, open = [];
+    order.forEach(function (a) {
+      var p = axes[a], keep = p.filter(function (x) { return x.v === 1; }), drop = p.filter(function (x) { return x.v === 0; });
+      var txt, sub = "";
+      if (keep.length === 1) { txt = "<em>" + keep[0].pole + "</em>"; settled++; }
+      else if (keep.length === 2) { txt = "Either (" + p[0].pole + " or " + p[1].pole + ")"; settled++; }
+      else if (drop.length === 2) { txt = "Neither"; sub = "Next round tries a third way"; open.push(LABEL[a]); }
+      else { txt = "Not voted yet"; open.push(LABEL[a]); }
+      var notes = p.filter(function (x) { return x.note; }).map(function (x) { return x.pole + ': "' + x.note + '"'; });
+      if (notes.length) sub = notes.join(" · ");
+      var d = document.createElement("div");
+      d.innerHTML = "<dt>" + LABEL[a] + "</dt><dd>" + txt + (sub ? "<small></small>" : "") + "</dd>";
+      if (sub) d.querySelector("small").textContent = sub;
+      dl.appendChild(d);
+    });
+    el("tlCount").textContent = voted + " of " + R1.items.length + " voted. Each pair asked one question; here's what your votes answered.";
+    el("tlNext").innerHTML = "<b>Next:</b> " + (settled ? settled + " answers go into your taste profile as standing calls. " : "") +
+      (open.length ? "Round 2 re-asks " + open.join(", ").toLowerCase() + " a different way, then starts on real components in your style." : "Round 2 starts on real components, already in your style, plus a fix for every note you left.");
+    el("tlProfile").hidden = false;
+  }
+  var send = el("send");
+  send.addEventListener("click", function (e) { e.stopImmediatePropagation(); profile(); }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("#wait .send"); if (b) { e.stopImmediatePropagation(); e.preventDefault(); profile(); } }, true);
+  el("tlBack").addEventListener("click", function () { el("tlProfile").hidden = true; });
+  el("tlReset").addEventListener("click", function () {
+    try { ["-votes", "-rnotes", "-pos"].forEach(function (k) { localStorage.removeItem(NS + k); }); } catch (e) {}
+    location.reload();
+  });
+})();
+</script>
