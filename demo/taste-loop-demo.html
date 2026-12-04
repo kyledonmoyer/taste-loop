@@ -16,6 +16,9 @@
     <ns>-rnotes = { "<round>": "round note" }
   Send = share sheet / copy of a ?ui= link: base64url(JSON [{ r, y: [ids], n: [ids], t: { id: note }, note }]).
   Opening such a link merges it in (this browser's own votes win). node tools/votes.mjs "<link>" reads one.
+  Team rounds: open the app with ?team (or ?team&who=Sam) and Send asks for a name once, then adds &who=<name> to
+  the link (<ns>-who, <ns>-team). Someone else's link (a different who) is never merged in, so votes stay blind.
+  node tools/team.mjs "<link>" "<link>" … (or --issue owner/repo#N) builds the Alignment and consensus page.
 -->
 <style>
   :root {
@@ -59,6 +62,16 @@
   .send { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; font-size: 11px; }
   .send b { font-weight: 500; color: var(--tobacco); }
   .send:disabled { opacity: .4; cursor: default; }
+  /* Team rounds: who's voting (a chip by Send) and the one-time name box */
+  .whochip { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); font-size: 11px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .whochip[hidden], .whobox[hidden] { display: none; }
+  .whobox { position: fixed; top: calc(env(safe-area-inset-top) + 60px); right: 16px; z-index: 10; width: min(300px, calc(100vw - 32px)); padding: 14px; border-radius: 14px; background: rgba(20,18,14,.96); box-shadow: inset 0 0 0 1px var(--line), 0 12px 40px rgba(0,0,0,.4); display: grid; gap: 10px; }
+  .whobox label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
+  .whobox p { margin: 0; font: 400 13px/1.45 'DM Sans', system-ui, sans-serif; color: var(--dim); }
+  .whobox div { display: flex; gap: 8px; }
+  .whobox input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); color: var(--ui); font: 400 16px 'DM Sans', system-ui, sans-serif; outline: none; }
+  .whobox input:focus { box-shadow: inset 0 0 0 1px rgba(199,162,122,.6); }
+  .whobox button { height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--ui); color: #14120e; font-size: 11px; text-transform: uppercase; }
   .iconbtn { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line); display: inline-grid; place-items: center; flex: none; }
   .iconbtn .ico--x, .iconbtn[aria-pressed="true"] .ico--grid { display: none; }
   .iconbtn[aria-pressed="true"] .ico--x { display: block; }
@@ -433,6 +446,7 @@ window.TL_KEEPS = [];
       <svg class="ico ico--grid" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
       <svg class="ico ico--x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
+    <button type="button" class="whochip" id="whoBtn" title="Your name on this team round" hidden></button>
     <button type="button" class="send" id="send" title="Send your votes and notes to Claude">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
       <span class="send__lbl">Send</span> <b id="count">0</b>
@@ -478,12 +492,17 @@ window.TL_KEEPS = [];
     <div class="grid" id="grid"></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <form class="whobox" id="whoBox" hidden>
+    <label for="whoIn">Team round · your name</label>
+    <p>Your link carries it, so whoever collects the round can tell everyone's votes apart.</p>
+    <div><input id="whoIn" type="text" maxlength="32" placeholder="Sam" autocomplete="nickname" enterkeyhint="send"><button type="submit" id="whoGo">Send</button></div>
+  </form>
 
 <script>
 (function () {
   "use strict";
   var NS = (document.querySelector('meta[name="taste-loop"]') || {}).content || "tl";
-  var KEY = NS + "-votes", RKEY = NS + "-rnotes", POS = NS + "-pos", TKEY = NS + "-theme";
+  var KEY = NS + "-votes", RKEY = NS + "-rnotes", POS = NS + "-pos", TKEY = NS + "-theme", WKEY = NS + "-who", TMKEY = NS + "-team";
   var $ = function (id) { return document.getElementById(id); };
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -588,6 +607,18 @@ window.TL_KEEPS = [];
     save();
   }
 
+  /* ───── Team rounds ─────
+     ?team turns team mode on for this browser (?team=0 turns it off); ?who=Sam (on a link without ui=) names you.
+     In team mode Send asks for a name once, and every link carries &who=<name>. */
+  var ME = store.get(WKEY) || "", TEAM = store.get(TMKEY) === "1";
+  function cleanName(n) { return String(n || "").replace(/\s+/g, " ").trim().slice(0, 32); }
+  (function teamParams() {
+    var q = new URLSearchParams(location.search), touched = false;
+    if (q.has("team")) { TEAM = q.get("team") !== "0"; store.set(TMKEY, TEAM ? "1" : "0"); q.delete("team"); touched = true; }
+    if (q.has("who") && !q.has("ui")) { var w = cleanName(q.get("who")); if (w) { ME = w; store.set(WKEY, ME); TEAM = true; store.set(TMKEY, "1"); } q.delete("who"); touched = true; }
+    if (touched) history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  })();
+
   // ?ui=<base64url JSON> — [{ r, y: [ids], n: [ids], t: { id: note }, note }]
   function b64e(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function b64d(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
@@ -608,8 +639,21 @@ window.TL_KEEPS = [];
   function encode() { return b64e(JSON.stringify(payload())); }
   function decode(s) { try { var a = JSON.parse(b64d(String(s || ""))); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   (function importLink() {
-    var q = new URLSearchParams(location.search), s = q.get("ui");
+    var q = new URLSearchParams(location.search), s = q.get("ui"), from = cleanName(q.get("who"));
     if (!s) return;
+    q.delete("ui"); q.delete("who");
+    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+    // Someone else's team link: never merge it, or this browser would see their votes (rounds stay blind).
+    if (from && from.toLowerCase() !== ME.toLowerCase()) {
+      setTimeout(function () {
+        if (ME) { toast("That's " + from + "'s link · paste it where the team collects the round", 3600); return; }
+        actionToast("That's " + from + "'s team link", "It's mine", function () { ME = from; store.set(WKEY, ME); TEAM = true; store.set(TMKEY, "1"); merge(s); syncWho(); });
+      }, 300);
+      return;
+    }
+    merge(s);
+  })();
+  function merge(s) {
     var added = 0;
     decode(s).forEach(function (o) {
       var r = +o.r; if (!r) return;
@@ -621,10 +665,8 @@ window.TL_KEEPS = [];
       if (o.note && !RN[r]) { RN[r] = String(o.note); added++; }
     });
     save();
-    q.delete("ui");
-    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
     setTimeout(function () { toast(added ? "Added " + added + " votes and notes" : "Already have those"); }, 300);
-  })();
+  }
 
   /* ───── Round + deck (authored order, skipping voted items) ───── */
   var saved = {};
@@ -862,15 +904,34 @@ window.TL_KEEPS = [];
     $("prog").textContent = done_ + " / " + items().length;
     syncMine();
   }
-  function link() { return location.href.split(/[?#]/)[0] + "?ui=" + encode(); }
+  function link() { return location.href.split(/[?#]/)[0] + "?ui=" + encode() + (ME ? "&who=" + encodeURIComponent(ME) : ""); }
   function send() {
     commitNote();
     if (!payload().length) { toast("Nothing to send yet"); return; }
+    if (TEAM && !ME) { askWho(true); return; }
     var url = link(), coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     if (coarse && navigator.share) { navigator.share({ url: url }).catch(function (e) { if (e && e.name !== "AbortError") copy(url); }); return; }
     copy(url);
   }
   $("send").addEventListener("click", send);
+  var whoThenSend = false;
+  function askWho(thenSend) {
+    whoThenSend = !!thenSend;
+    $("whoGo").textContent = thenSend ? "Send" : "Save";
+    $("whoIn").value = ME; $("whoBox").hidden = false; $("whoIn").focus();
+  }
+  function syncWho() { var b = $("whoBtn"); b.hidden = !(TEAM && ME); b.textContent = ME; $("send").title = TEAM ? "Send your votes for the team round" : "Send your votes and notes to Claude"; }
+  $("whoBtn").addEventListener("click", function () { askWho(false); });
+  $("whoBox").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = cleanName($("whoIn").value);
+    if (!n) { $("whoIn").focus(); return; }
+    ME = n; store.set(WKEY, ME); $("whoBox").hidden = true; syncWho();
+    if (whoThenSend) send(); // the submit tap still counts as a gesture, so the share sheet can open
+  });
+  document.addEventListener("pointerdown", function (e) { if (!$("whoBox").hidden && !e.target.closest("#whoBox, #send, #whoBtn")) $("whoBox").hidden = true; });
+  $("whoIn").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); $("whoBox").hidden = true; } });
+  syncWho();
   function copy(url) {
     function ok() { toast("Link copied · paste it to Claude"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
@@ -881,7 +942,15 @@ window.TL_KEEPS = [];
     }
   }
   var tt = 0;
-  function toast(s) { var el = $("toast"); el.className = "toast"; el.textContent = s; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove("on"); }, 1800); }
+  function toast(s, ms) { var el = $("toast"); el.className = "toast"; el.textContent = s; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove("on"); }, ms || 1800); }
+  function actionToast(s, label, fn) {
+    var el = $("toast"); el.className = "toast act"; el.innerHTML = "";
+    var t = document.createElement("span"); t.textContent = s;
+    var u = document.createElement("button"); u.type = "button"; u.textContent = label;
+    u.addEventListener("click", function () { el.classList.remove("on"); fn(); });
+    el.appendChild(t); el.appendChild(u);
+    el.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove("on"); }, 6000);
+  }
   // After each vote: says what you just did, with Undo right there.
   function voteToast(v, it) {
     var el = $("toast"); el.className = "toast act " + (v ? "k" : "d"); el.innerHTML = "";

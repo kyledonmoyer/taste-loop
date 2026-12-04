@@ -6,45 +6,9 @@
    Calibration items (round 1) carry { axis, pole }, so their result is also printed as a taste profile. */
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
-import { fileURLToPath } from "node:url";
+import { ROOT, parse, whoOf, loadRounds } from "./lib.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ROUNDS_DIR = path.join(ROOT, "app", "rounds");
 const LOG = path.join(ROOT, "taste", "votes.jsonl");
-
-function b64d(s) {
-  s = s.replace(/-/g, "+").replace(/_/g, "/");
-  while (s.length % 4) s += "=";
-  return Buffer.from(s, "base64").toString("utf8");
-}
-function parse(arg) {
-  let v = String(arg || "").trim();
-  const m = v.match(/[?&]ui=([^&#\s]+)/);
-  if (m) v = m[1];
-  const data = JSON.parse(b64d(decodeURIComponent(v)));
-  if (!Array.isArray(data)) throw new Error("Not a taste loop link");
-  return data;
-}
-
-/* Load the round files in a sandbox with a stub registry, to get item names (no DOM needed: items only touch the
-   DOM inside init, which never runs here). */
-function loadRounds() {
-  const rounds = {};
-  const idx = { window: {} };
-  vm.runInNewContext(fs.readFileSync(path.join(ROUNDS_DIR, "index.js"), "utf8"), idx);
-  const list = idx.window.TL_ROUNDS || [];
-  const reg = { round: (r) => { rounds[r.id] = r; }, icon: () => "", rounds: [] };
-  for (const n of list) {
-    const f = path.join(ROUNDS_DIR, `round-${n}.js`);
-    if (!fs.existsSync(f)) continue;
-    const win = { TL: reg, UIR: reg, matchMedia: () => ({ matches: false }) };
-    const ctx = { window: win, TL: reg, UIR: reg, matchMedia: win.matchMedia, document: { fonts: null }, console };
-    win.window = win;
-    try { vm.runInNewContext(fs.readFileSync(f, "utf8"), ctx); } catch (e) { console.error(`(round ${n} didn't load: ${e.message})`); }
-  }
-  return rounds;
-}
 
 function report(data, rounds) {
   const out = [];
@@ -98,6 +62,7 @@ if (args.includes("--history")) {
 const link = args.find((a) => !a.startsWith("--"));
 if (!link) { console.log('Usage: node tools/votes.mjs "<link>" [--save] | --history'); process.exit(1); }
 const data = parse(link);
+if (whoOf(link)) console.log(`From ${whoOf(link)} (a team round link: run node tools/team.mjs with everyone's links)`);
 console.log(report(data, rounds));
 if (args.includes("--save")) {
   fs.mkdirSync(path.dirname(LOG), { recursive: true });

@@ -41,6 +41,18 @@ Plain HTML, CSS and JavaScript. No build, no dependencies. Node 18+ for the one 
 
 To use it on a phone, put the folder anywhere you can open it: a local server, a private host, a preview deploy.
 
+## Team rounds: alignment and consensus
+
+Run the same round with a team, each person on their own computer.
+
+1. Share the app with **`?team`** on the end (e.g. `…/app/index.html?team`). Send asks each person's name once, and
+   their link carries it (`&who=Sam`).
+2. Everyone pastes their link in one place: a Slack thread, a GitHub issue for the round, a doc. The links don't show
+   anyone's votes, and opening someone else's link never merges it in, so it stays blind.
+3. When everyone's in, paste the links into Claude (or point it at the issue) and say **"alignment and consensus"**.
+   Claude runs `node tools/team.mjs` and writes one page: what everyone kept (ship), what everyone removed (kill), the
+   split pieces as the meeting agenda, most split first, and conflicting notes side by side.
+
 ## What's inside
 
 | Path | What it is |
@@ -49,6 +61,7 @@ To use it on a phone, put the folder anywhere you can open it: a local server, a
 | `app/grounds.css` | Your brand: the colours, fonts and corners every item uses, in dark and light |
 | `app/rounds/` | One file per round, plus `index.js` (which rounds load, and `TL_KEEPS`, your curated library) |
 | `tools/votes.mjs` | `node tools/votes.mjs "<link>" --save` reads a Send link: every vote, note and the calibration result |
+| `tools/team.mjs` | Team rounds: everyone's links (or `--issue owner/repo#12`) → `taste/team/round-N-alignment.html` |
 | `taste/notes/` | Drop your own .md files here (taste notes, brand guide, principles). Read before round 1 |
 | `taste/profile.md` | Your taste, written down: references and the standing calls you've made |
 | `taste/votes.jsonl` | Every link you've sent (made by `--save`) |
