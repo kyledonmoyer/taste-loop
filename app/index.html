@@ -23,6 +23,13 @@
   Team rounds: open the app with ?team (or ?team&who=Sam) and Send asks for a name once, then adds &who=<name> to
   the link (<ns>-who, <ns>-team). Someone else's link (a different who) is never merged in, so votes stay blind.
   node tools/team.mjs "<link>" "<link>" … (or --issue owner/repo#N) builds the Alignment and consensus page.
+  Focus: every round has a focus (round.focus, default "ui"), e.g. "backgrounds" or "order-ticket". The Focus picker
+  shows one focus at a time: its rounds, its Kept library. Round ids stay unique across all foci, so links don't change.
+  Knobs: an item (or a whole round) with knobs gets a tint row + strength slider under the card. What's left on an
+  item is saved in <ns>-knobs = { "<round>": { "<id>": { c: "acc" | "#hex", s: 140, p: "picked option" } } } and goes
+  out in the link as k: { id: { c, s, p } }. Items read --tint and --str (1 = 100%).
+  Motion: R replays the item, S plays everything in slow motion (x4): CSS and Web Animations inside items slow down
+  on their own; JS timers divide by TL.speed().
 -->
 <style>
   :root {
@@ -197,6 +204,51 @@
     .card.in { animation: none; }
   }
 </style>
+<style>
+  /* Focus picker: one focus at a time (its rounds, its Kept library). Hidden while there's only one. */
+  .focus { position: relative; flex: none; }
+  .focus[hidden], .focus ul[hidden] { display: none; }
+  .focus > button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; font-size: 10.5px; white-space: nowrap; max-width: 46vw; }
+  .focus > button b { font-weight: 400; color: var(--tobacco); overflow: hidden; text-overflow: ellipsis; }
+  .focus > button .ico { width: 13px; height: 13px; }
+  .focus ul { position: absolute; top: 36px; left: 0; z-index: 12; min-width: 240px; list-style: none; margin: 0; padding: 4px; border-radius: 12px; background: rgba(20,18,14,.97); box-shadow: inset 0 0 0 1px var(--line), 0 12px 40px rgba(0,0,0,.45); }
+  .focus li button { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 10px 12px; border-radius: 8px; text-align: left; color: var(--dim); font: 400 14px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: 0; }
+  .focus li button:hover { color: var(--ui); }
+  .focus li button[aria-current="true"] { color: var(--ui); background: var(--chip); }
+  .focus li button span { font: 400 10.5px "DM Mono", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  /* Knobs: tint + strength under the card, for items that declare them. */
+  .knobs { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; min-height: 34px; color: var(--dim); text-transform: uppercase; font-size: 10.5px; }
+  .knobs[hidden] { display: none; }
+  .knobs .tints { display: flex; align-items: center; gap: 7px; }
+  .tint { position: relative; width: 24px; height: 24px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); flex: none; }
+  .tint[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 0 0 2px var(--bg), 0 0 0 3px var(--ui); }
+  .tint--own { display: grid; place-items: center; color: var(--dim); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .tint--own .ico { width: 12px; height: 12px; }
+  .tint--own input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+  .knobs .str { display: flex; align-items: center; gap: 10px; }
+  .knobs .str input { -webkit-appearance: none; appearance: none; width: clamp(110px, 22vw, 180px); height: 22px; background: none; margin: 0; cursor: pointer; }
+  .knobs .str input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, var(--tobacco) var(--pf, 50%), var(--line) var(--pf, 50%)); }
+  .knobs .str input::-moz-range-track { height: 1px; background: linear-gradient(90deg, var(--tobacco) var(--pf, 50%), var(--line) var(--pf, 50%)); }
+  .knobs .str input::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -6px; border-radius: 50%; background: var(--ui); border: 0; }
+  .knobs .str input::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--ui); border: 0; }
+  @media (pointer: coarse) { .knobs .str input { height: 44px; margin: -11px 0; } }
+  .knobs .str output { min-width: 3.4em; color: var(--ui); font-variant-numeric: tabular-nums; }
+  .knobs .pk b { font-weight: 400; color: var(--tobacco); text-transform: none; letter-spacing: 0; font: 400 12.5px "DM Sans", system-ui, sans-serif; }
+  .knobs .rs { color: var(--dim); text-transform: uppercase; font-size: 10.5px; }
+  .knobs .rs:hover { color: var(--ui); }
+  /* Motion: Replay + Slow in the meta row, and a chip in the top bar while slow motion is on. */
+  .slowchip { color: var(--tobacco); font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+  .slowchip[hidden], .mbtn[hidden] { display: none; }
+  .mbtn[aria-pressed="true"] { color: var(--tobacco); }
+  /* Full-bleed items (backgrounds, surfaces, textures): no padding, the item fills the card. */
+  .spec { --tint: var(--acc); --str: 1; }
+  .spec.full { padding: 0; place-items: stretch; }
+  .spec.full > * { max-width: none; }
+  .tile .spec.full, .tile .spec.full.end { padding-bottom: 0; }
+  /* Toasts sit above the knob row while it shows. */
+  body.kn .toast { bottom: calc(env(safe-area-inset-bottom) + 150px); }
+  body.kn .toast.act { bottom: calc(env(safe-area-inset-bottom) + 196px); }
+</style>
 <link rel="stylesheet" href="grounds.css">
 <style id="itemCss"></style>
 <script>
@@ -229,8 +281,15 @@
     var rounds = [];
     return {
       icon: function (n) { return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || "") + "</svg>"; },
-      round: function (r) { rounds.push(r); },
-      rounds: rounds
+      round: function (r) { r.focus = String(r.focus || "ui"); rounds.push(r); },
+      rounds: rounds,
+      /* Items call these. pick: record which option of an option row the person left on (call it on their click).
+         picked: the option they left last time (restore it in init). knobs: the item's tint (a colour) + strength
+         (1 = 100%); listen for the "tl-knobs" event on root to redraw (canvas items). speed: 0.25 in slow motion. */
+      pick: function (el, v) { if (this._pick) this._pick(el, v); },
+      picked: function (el) { return this._picked ? this._picked(el) : ""; },
+      knobs: function (el) { var sp = el && el.closest ? el.closest(".spec") : null, cs = sp ? getComputedStyle(sp) : null; return { tint: cs ? cs.getPropertyValue("--tint").trim() : "", strength: cs ? +cs.getPropertyValue("--str") || 1 : 1 }; },
+      speed: function () { return this._slow ? 0.25 : 1; }
     };
   })();
 </script>
@@ -243,8 +302,13 @@
 <body>
   <div class="top">
     <span class="ttl">Taste loop <span id="rtitle"></span></span>
+    <div class="focus" id="focus" hidden>
+      <button type="button" id="focusBtn" aria-haspopup="true" aria-expanded="false" title="Focus (F)"><span>Focus</span> <b id="focusName"></b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <ul id="focusList" hidden></ul>
+    </div>
     <div class="seg" role="group" aria-label="Round" id="rseg" hidden></div>
     <span class="grow"></span>
+    <span class="slowchip" id="slowChip" hidden>Slow ×4</span>
     <span class="prog" id="prog"></span>
     <div class="seg seg--t" role="group" aria-label="Theme" id="tseg" title="Dark / Light (T)">
       <button type="button" data-t="dark" aria-label="Dark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
@@ -267,11 +331,20 @@
     <span class="stamp stamp--keep" id="stampKeep">Keep</span>
   </div>
 
+  <div class="knobs" id="knobs" hidden></div>
   <div class="meta">
     <span class="id" id="cid">··</span>
     <span class="nm" id="cname"></span>
     <span id="mine"></span>
     <span class="grow"></span>
+    <button type="button" class="mbtn" id="replayBtn" title="Replay (R)" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      <span class="mbtn__lbl">Replay</span>
+    </button>
+    <button type="button" class="mbtn" id="slowBtn" title="Slow motion (S)" aria-pressed="false" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/></svg>
+      <span class="mbtn__lbl">Slow</span>
+    </button>
     <button type="button" class="mbtn" id="noteBtn" title="Add a note (N)">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
       <span class="mbtn__lbl">Note</span>
@@ -310,7 +383,7 @@
 (function () {
   "use strict";
   var NS = (document.querySelector('meta[name="taste-loop"]') || {}).content || "tl";
-  var KEY = NS + "-votes", RKEY = NS + "-rnotes", POS = NS + "-pos", TKEY = NS + "-theme", WKEY = NS + "-who", TMKEY = NS + "-team";
+  var KEY = NS + "-votes", RKEY = NS + "-rnotes", POS = NS + "-pos", TKEY = NS + "-theme", KKEY = NS + "-knobs", WKEY = NS + "-who", TMKEY = NS + "-team";
   var $ = function (id) { return document.getElementById(id); };
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -394,7 +467,9 @@
   var V = {}, RN = {};
   try { V = JSON.parse(store.get(KEY) || "{}") || {}; } catch (e) { V = {}; }
   try { RN = JSON.parse(store.get(RKEY) || "{}") || {}; } catch (e) { RN = {}; }
-  function save() { store.set(KEY, JSON.stringify(V)); store.set(RKEY, JSON.stringify(RN)); syncCounts(); }
+  var KN = {};
+  try { KN = JSON.parse(store.get(KKEY) || "{}") || {}; } catch (e) { KN = {}; }
+  function save() { store.set(KEY, JSON.stringify(V)); store.set(RKEY, JSON.stringify(RN)); store.set(KKEY, JSON.stringify(KN)); syncCounts(); }
   function rec(r, id) { return (V[r] && V[r][id]) || null; }
   function voteOf(r, id) { var x = rec(r, id); return x && x[0] !== -1 ? x[0] : null; }
   function noteOf(r, id) { var x = rec(r, id); return (x && x[2]) || ""; }
@@ -440,6 +515,8 @@
         if (x[2]) o.t[id] = x[2];
       });
       if (RN[r]) { o.note = RN[r]; any = true; }
+      var kn = KN[r] || {}, ks = Object.keys(kn).filter(function (id) { return kn[id] && Object.keys(kn[id]).length; });
+      if (ks.length) { o.k = {}; ks.forEach(function (id) { o.k[id] = kn[id]; }); any = true; }
       if (any) out.push(o);
     });
     return out;
@@ -471,6 +548,7 @@
       (o.n || []).forEach(function (id) { add(id, 0); });
       Object.keys(o.t || {}).forEach(function (id) { add(id, -1); });
       if (o.note && !RN[r]) { RN[r] = String(o.note); added++; }
+      Object.keys(o.k || {}).forEach(function (id) { KN[r] = KN[r] || {}; if (!KN[r][id] && o.k[id] && typeof o.k[id] === "object") { KN[r][id] = o.k[id]; added++; } });
     });
     save();
     setTimeout(function () { toast(added ? "Added " + added + " votes and notes" : "Already have those"); }, 300);
@@ -479,24 +557,39 @@
   /* ───── Round + deck (authored order, skipping voted items) ───── */
   var saved = {};
   try { saved = JSON.parse(store.get(POS) || "{}") || {}; } catch (e) {}
-  // A round that's new since the last visit opens first; otherwise pick up where you left off.
+  /* Focus: the rounds of one subject (components, backgrounds, one component…). Names come from TL_FOCI in
+     rounds/index.js ({ backgrounds: "Backgrounds" } or { backgrounds: { name, about } }). */
+  var FOCI_META = window.TL_FOCI || {};
+  var FOCI = []; ROUNDS.forEach(function (r) { if (FOCI.indexOf(r.focus) < 0) FOCI.push(r.focus); });
+  function fname(f) { var m = FOCI_META[f]; if (m) return typeof m === "string" ? m : (m.name || f); return f === "ui" ? "Components" : f.replace(/[-_]+/g, " ").replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function inFocus(f) { return ROUNDS.filter(function (r) { return r.focus === f; }); }
+  // A round that's new since the last visit opens first; otherwise pick up where you left off. ?focus=<name> opens one.
   var NEWEST = ROUNDS[ROUNDS.length - 1];
   var R = (saved.seen || 0) < NEWEST.id ? NEWEST : (ROUNDS.filter(function (x) { return x.id === saved.round; })[0] || NEWEST);
   saved.seen = NEWEST.id;
+  (function focusParam() {
+    var q = new URLSearchParams(location.search), f = q.get("focus");
+    if (!f) return;
+    var fr = inFocus(f); if (fr.length) R = ROUNDS.filter(function (x) { return x.id === saved["f_" + f]; })[0] || fr[fr.length - 1];
+    q.delete("focus"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  })();
+  var F = R.focus;
   function items() { return R.items; }
   function nextFree(i) {
     var L = items().length;
     for (var k = 0; k < L; k++) { var j = (i + k) % L; if (voteOf(R.id, items()[j].id) == null) return j; }
     return -1;
   }
-  function savePos() { saved.round = R.id; saved["i" + R.id] = cur ? cur.i : 0; store.set(POS, JSON.stringify(saved)); }
+  function savePos() { saved.round = R.id; saved["f_" + R.focus] = R.id; saved["i" + R.id] = cur ? cur.i : 0; store.set(POS, JSON.stringify(saved)); }
 
   /* ───── Specimens ───── */
   function buildSpec(it, rr) {
     rr = rr || R;
     var el = document.createElement("div");
     var lk = look(it);
-    el.className = "spec g-" + lk.g + (it.dots ? " dots" : "") + (it.place === "end" ? " end" : "") + (lk.tx ? " tx" : "") + (lk.lt ? " lt" : "") + " u" + rr.id + "-" + pad2(it.id);
+    el.className = "spec g-" + lk.g + (it.dots ? " dots" : "") + (it.place === "end" ? " end" : "") + (it.full ? " full" : "") + (lk.tx ? " tx" : "") + (lk.lt ? " lt" : "") + " u" + rr.id + "-" + pad2(it.id);
+    el.dataset.r = rr.id; el.dataset.i = it.id;
+    applyKnobs(el, rr, it);
     el.innerHTML = lk.tx ? flipColours(it.html) : it.html;
     var undo = null;
     if (it.init) try { undo = it.init(el) || null; } catch (e) { console.error("item " + it.id, e); }
@@ -504,6 +597,110 @@
     return el;
   }
   function dropSpec(el) { if (el && el._undo) try { el._undo(); } catch (e) {} }
+
+  /* ───── Knobs: tint + strength (+ the option picked inside the item) ─────
+     item.knobs (or round.knobs for every item): true, or { tint: true | ["acc", "up", …], strength: true | [min, max] }.
+     item.tint / item.strength set where it starts ("up", "#7aa2c7"; 140 = 140%). */
+  var TINTS = ["acc", "ink", "up", "down", "muted"];
+  function knobCfg(rr, it) {
+    var k = it.knobs !== undefined ? it.knobs : rr.knobs;
+    if (!k) return null;
+    if (k === true) k = { tint: true, strength: true };
+    var t = k.tint === true ? TINTS : (k.tint || null), st = k.strength === true ? [40, 200] : (k.strength || null);
+    return { tints: t, str: st, def: { c: it.tint || (t ? t[0] : "acc"), s: it.strength || 100 } };
+  }
+  function knobOf(r, id) { return (KN[r] && KN[r][id]) || {}; }
+  function tintCss(c) { return /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "var(--" + String(c || "acc").replace(/[^a-z0-9-]/gi, "") + ")"; }
+  function applyKnobs(el, rr, it) {
+    var cfg = knobCfg(rr, it), v = knobOf(rr.id, it.id);
+    var c = (cfg && v.c) || (cfg ? cfg.def.c : it.tint) || "acc", st = (cfg && v.s) || (cfg ? cfg.def.s : it.strength) || 100;
+    el.style.setProperty("--tint", tintCss(c));
+    el.style.setProperty("--str", String(st / 100));
+    return { c: c, s: st };
+  }
+  function setKnob(r, id, patch) {
+    KN[r] = KN[r] || {}; var o = KN[r][id] || {};
+    Object.keys(patch).forEach(function (k) { if (patch[k] == null || patch[k] === "") delete o[k]; else o[k] = patch[k]; });
+    if (Object.keys(o).length) KN[r][id] = o; else delete KN[r][id];
+    save();
+  }
+  UIR._pick = function (el, v) {
+    var sp = el && el.closest && el.closest(".spec"); if (!sp || !sp.dataset.r || sp.closest(".tile")) return;
+    setKnob(+sp.dataset.r, +sp.dataset.i, { p: String(v).slice(0, 60) });
+    if (cur && cur.sp === sp) syncKnobs();
+  };
+  UIR._picked = function (el) { var sp = el && el.closest && el.closest(".spec"); return sp && sp.dataset.r ? (knobOf(+sp.dataset.r, +sp.dataset.i).p || "") : ""; };
+  function refreshKnobs() {
+    if (!cur) return;
+    var v = applyKnobs(cur.sp, R, cur.it);
+    try { cur.sp.dispatchEvent(new CustomEvent("tl-knobs", { detail: UIR.knobs(cur.sp) })); } catch (e) {}
+    return v;
+  }
+  function syncKnobs() {
+    var bar = $("knobs"), cfg = cur && knobCfg(R, cur.it), p = cur ? knobOf(R.id, cur.it.id).p : "";
+    bar.innerHTML = "";
+    if (!cur || (!cfg && !p)) { bar.hidden = true; document.body.classList.remove("kn"); return; }
+    bar.hidden = false; document.body.classList.add("kn");
+    var v = applyKnobs(cur.sp, R, cur.it), cs = getComputedStyle(cur.sp);
+    if (cfg && cfg.tints) {
+      var row = document.createElement("div"); row.className = "tints"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Tint");
+      var known = false;
+      cfg.tints.forEach(function (t) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "tint"; b.title = t === "acc" ? "Accent" : t.charAt(0).toUpperCase() + t.slice(1);
+        b.setAttribute("aria-label", "Tint: " + b.title);
+        b.style.background = /^#/.test(t) ? t : cs.getPropertyValue("--" + t).trim();
+        b.setAttribute("aria-pressed", v.c === t); if (v.c === t) known = true;
+        b.addEventListener("click", function () { setKnob(R.id, cur.it.id, { c: t === cfg.def.c ? null : t }); refreshKnobs(); syncKnobs(); });
+        row.appendChild(b);
+      });
+      var own = document.createElement("label"); own.className = "tint tint--own"; own.title = "Your own colour";
+      var ci = document.createElement("input"); ci.type = "color"; ci.setAttribute("aria-label", "Your own tint colour");
+      ci.value = /^#[0-9a-f]{6}$/i.test(v.c) ? v.c : "#888888";
+      if (!known && /^#/.test(v.c)) { own.style.background = v.c; own.setAttribute("aria-pressed", "true"); } else own.innerHTML = UIR.icon("plus");
+      own.appendChild(ci);
+      ci.addEventListener("input", function () { setKnob(R.id, cur.it.id, { c: ci.value }); refreshKnobs(); own.style.background = ci.value; [].forEach.call(row.children, function (x) { x.setAttribute("aria-pressed", x === own); }); });
+      ci.addEventListener("change", syncKnobs);
+      row.appendChild(own); bar.appendChild(row);
+    }
+    if (cfg && cfg.str) {
+      var w = document.createElement("label"); w.className = "str";
+      var rg = document.createElement("input"); rg.type = "range"; rg.min = cfg.str[0]; rg.max = cfg.str[1]; rg.step = 5; rg.value = v.s; rg.setAttribute("aria-label", "Strength");
+      var out = document.createElement("output"); out.textContent = v.s + "%";
+      function fillR() { rg.style.setProperty("--pf", ((rg.value - rg.min) / (rg.max - rg.min) * 100) + "%"); }
+      fillR();
+      rg.addEventListener("input", function () { out.textContent = rg.value + "%"; fillR(); setKnob(R.id, cur.it.id, { s: +rg.value === cfg.def.s ? null : +rg.value }); refreshKnobs(); });
+      w.appendChild(document.createTextNode("Strength")); w.appendChild(rg); w.appendChild(out); bar.appendChild(w);
+    }
+    if (p) { var pk = document.createElement("span"); pk.className = "pk"; pk.innerHTML = "Left on <b></b>"; pk.querySelector("b").textContent = p; bar.appendChild(pk); }
+    var kv = knobOf(R.id, cur.it.id);
+    if (cfg && (kv.c || kv.s)) {
+      var rs = document.createElement("button"); rs.type = "button"; rs.className = "rs"; rs.textContent = "Reset";
+      rs.addEventListener("click", function () { setKnob(R.id, cur.it.id, { c: null, s: null }); refreshKnobs(); syncKnobs(); });
+      bar.appendChild(rs);
+    }
+  }
+
+  /* ───── Motion: Replay (R) and Slow (S) ───── */
+  var SLOW = false, slowRaf = 0;
+  function isMotion(it) { return !!(it && (it.motion !== undefined ? it.motion : R.motion)); }
+  function replay() { if (!cur || gridOpen()) return; var i = cur.i; commitNote(); unmount(cur); cur = makeSlot(i); mount(cur); }
+  function slowTick() {
+    var rate = SLOW ? 0.25 : 1;
+    if (document.getAnimations) document.getAnimations().forEach(function (a) {
+      var t = a.effect && a.effect.target; if (!t || !t.closest || !t.closest(".spec")) return;
+      if (a.playbackRate !== rate) a.playbackRate = rate;
+    });
+    if (SLOW) slowRaf = requestAnimationFrame(slowTick);
+  }
+  function setSlow(on) {
+    SLOW = !!on; UIR._slow = SLOW;
+    $("slowChip").hidden = !SLOW; $("slowBtn").setAttribute("aria-pressed", SLOW);
+    cancelAnimationFrame(slowRaf); slowTick();
+    if (cur && isMotion(cur.it)) replay(); // JS timers read TL.speed() when they start
+    toast(SLOW ? "Slow motion · ×4" : "Normal speed");
+  }
+  $("replayBtn").addEventListener("click", replay);
+  $("slowBtn").addEventListener("click", function () { setSlow(!SLOW); });
 
   var stage = $("stage"), cur = null, history_ = [];
   function makeSlot(i) {
@@ -527,7 +724,8 @@
     var k = document.createElement("i"); k.textContent = it.kind + (it.from ? " · from " + it.from : "");
     $("cname").appendChild(b); $("cname").appendChild(k);
     $("cname").title = it.name + " — " + it.kind + (it.from ? " · from " + it.from : "");
-    setDisabled(false); syncMine(); syncNote();
+    setDisabled(false); syncMine(); syncNote(); syncKnobs();
+    $("replayBtn").hidden = $("slowBtn").hidden = !isMotion(it);
   }
   function setDisabled(d) { $("keep").disabled = $("drop").disabled = d; $("noteBtn").disabled = d; }
   function showAt(i) {
@@ -547,6 +745,7 @@
     w.appendChild(h); w.appendChild(rn); w.appendChild(s);
     wireRoundNote($("rnoteEnd"));
     $("cid").textContent = "··"; $("cname").textContent = ""; $("mine").textContent = "";
+    $("knobs").hidden = true; document.body.classList.remove("kn"); $("replayBtn").hidden = $("slowBtn").hidden = true;
     setDisabled(true); noteOpen(false);
   }
 
@@ -594,6 +793,10 @@
     else if (e.key === "n" && cur && !gridOpen()) { e.preventDefault(); noteOpen(true, true); }
     else if (e.key === "g") openGrid(!gridOpen());
     else if (e.key === "t") setTheme(VIEW === "dark" ? "light" : "dark");
+    else if (e.key === "r") replay();
+    else if (e.key === "s") setSlow(!SLOW);
+    else if (e.key === "f" && FOCI.length > 1) { e.preventDefault(); focusMenu(true); }
+    else if (e.key === "Escape" && !$("focusList").hidden) focusMenu(false);
     else if (e.key === "Escape" && gridOpen()) openGrid(false);
   });
 
@@ -679,11 +882,14 @@
 
   /* ───── Rounds ───── */
   function syncRoundUI() {
+    F = R.focus;
     $("rtitle").textContent = "· " + R.title;
-    var seg = $("rseg");
-    seg.hidden = ROUNDS.length < 2;
+    $("focus").hidden = FOCI.length < 2;
+    $("focusName").textContent = fname(F);
+    var FR = inFocus(F), seg = $("rseg");
+    seg.hidden = FR.length < 2;
     seg.innerHTML = "";
-    ROUNDS.forEach(function (x) {
+    FR.forEach(function (x) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = "R" + x.id; b.dataset.r = x.id;
       b.setAttribute("aria-pressed", x.id === R.id); seg.appendChild(b);
     });
@@ -695,10 +901,43 @@
     if (!x || x === R) return;
     commitNote(); savePos();
     R = x; syncRoundUI(); syncCounts();
+    if (gridMode === "kept" && x.focus !== gridFocus) gridMode = "round";
     if (gridOpen()) buildGrid();
     if (!quiet) showAt(nextFree(saved["i" + R.id] || 0));
   }
   $("rseg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setRound(+b.dataset.r); });
+  /* Focus menu: each focus with its round count and how much of it is voted. */
+  function focusMenu(on) {
+    var ul = $("focusList"); ul.hidden = !on; $("focusBtn").setAttribute("aria-expanded", !!on);
+    if (!on) return;
+    ul.innerHTML = "";
+    FOCI.forEach(function (f) {
+      var fr = inFocus(f), n = 0, v = 0;
+      fr.forEach(function (r) { r.items.forEach(function (it) { n++; if (voteOf(r.id, it.id) != null) v++; }); });
+      var li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.f = f;
+      b.setAttribute("aria-current", f === F);
+      b.textContent = fname(f);
+      var sp = document.createElement("span"); sp.textContent = fr.length + (fr.length === 1 ? " round · " : " rounds · ") + (v >= n ? "all voted" : (n - v) + " to vote");
+      b.appendChild(sp); li.appendChild(b); ul.appendChild(li);
+    });
+    var at = ul.querySelector('[aria-current="true"]') || ul.querySelector("button"); if (at) at.focus();
+  }
+  function setFocus(f) {
+    focusMenu(false);
+    if (f === F) return;
+    var fr = inFocus(f); if (!fr.length) return;
+    var x = fr.filter(function (r) { return r.id === saved["f_" + f]; })[0] || fr[fr.length - 1];
+    setRound(x.id);
+  }
+  $("focusBtn").addEventListener("click", function () { focusMenu($("focusList").hidden); });
+  $("focusList").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setFocus(b.dataset.f); });
+  $("focusList").addEventListener("keydown", function (e) {
+    var bs = [].slice.call($("focusList").querySelectorAll("button")), i = bs.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); bs[(i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length].focus(); }
+    else if (e.key === "Escape") { e.stopPropagation(); focusMenu(false); $("focusBtn").focus(); }
+    else if (e.key !== "Tab") e.stopPropagation(); // keys in the menu never vote
+  });
+  document.addEventListener("pointerdown", function (e) { if (!$("focusList").hidden && !e.target.closest("#focus")) focusMenu(false); });
 
   /* ───── Counts + Send ───── */
   function syncCounts() {
@@ -792,14 +1031,16 @@
   }
   /* Kept: the curated list in rounds/index.js (TL_KEEPS, newest version of each family) when there is one,
      else every item kept in this browser, newest round first. Tap one to jump to it. */
-  var gridMode = "round";
+  var gridMode = "round", gridFocus = null;
+  /* Kept is per focus: a backgrounds library and a components library never mix. */
   function keptList() {
     var byId = {}; ROUNDS.forEach(function (r) { byId[r.id] = r; });
-    var out = [];
-    if ((window.TL_KEEPS || []).length) TL_KEEPS.forEach(function (k) {
+    var out = [], cur_ = (window.TL_KEEPS || []).filter(function (k) { return byId[k[0]] && byId[k[0]].focus === F; });
+    gridFocus = F;
+    if (cur_.length) cur_.forEach(function (k) {
       var r = byId[k[0]], it = r && r.items.filter(function (x) { return x.id === k[1]; })[0]; if (it) out.push({ r: r, it: it });
     });
-    else ROUNDS.slice().reverse().forEach(function (r) { r.items.forEach(function (it) { if (voteOf(r.id, it.id) === 1) out.push({ r: r, it: it }); }); });
+    else inFocus(F).reverse().forEach(function (r) { r.items.forEach(function (it) { if (voteOf(r.id, it.id) === 1) out.push({ r: r, it: it }); }); });
     return out;
   }
   function syncMode() {
@@ -815,7 +1056,7 @@
   function buildGrid() {
     teardownGrid(); gridKey = R.id; syncMode();
     var kept = gridMode === "kept", list = kept ? keptList() : items().map(function (it) { return { r: R, it: it }; });
-    $("about").textContent = kept ? (list.length ? "Everything you've kept" + ((window.TL_KEEPS || []).length ? ", newest version of each" : "") + ". Tap one to open it in its round." : "Nothing kept yet.") : (R.blurb || "");
+    $("about").textContent = kept ? (list.length ? "Everything you've kept" + (FOCI.length > 1 ? " in " + fname(F) : "") + ((window.TL_KEEPS || []).length ? ", newest version of each" : "") + ". Tap one to open it in its round." : "Nothing kept yet.") : (R.blurb || "");
     $("rnoteGrid").value = RN[R.id] || "";
     var f = document.createDocumentFragment();
     list.forEach(function (x, i) {
@@ -872,7 +1113,7 @@
   syncRoundUI(); syncCounts();
   showAt(nextFree(saved["i" + R.id] || 0));
 
-  if (/[?&]debug\b/.test(location.search)) window.__ui = { V: function () { return V; }, RN: function () { return RN; }, payload: payload, encode: encode, decode: decode, cur: function () { return cur && cur.it.id; }, show: function (i) { showAt(i); } };
+  if (/[?&]debug\b/.test(location.search)) window.__ui = { V: function () { return V; }, RN: function () { return RN; }, KN: function () { return KN; }, focus: function () { return F; }, setFocus: setFocus, payload: payload, encode: encode, decode: decode, cur: function () { return cur && cur.it.id; }, show: function (i) { showAt(i); } };
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 ---
 name: taste-loop
-description: Run a taste loop - a fast keep / remove review of live UI components in rounds, with notes, where each round is built only from the person's keeps and notes until the components match their taste and flow into their design system. Use when someone wants to start a taste loop, pastes a ?ui= link, asks for "the next round", or wants to build or grow a component set by reviewing options.
+description: Run a taste loop - a fast keep / remove review of live UI components in rounds, with notes, where each round is built only from the person's keeps and notes until the components match their taste and flow into their design system. Also runs focused loops on one subject (backgrounds, one component like order tickets, motion, icons, glows). Use when someone wants to start a taste loop, pastes a ?ui= link, asks for "the next round", says "let's do some <subject>", or wants to build or grow a component set by reviewing options.
 ---
 
 # Taste loop
@@ -36,8 +36,9 @@ The app is `app/` (open `app/index.html`, no build). Rounds are `app/rounds/roun
 
 ### 1. Read the link
 
-Run `node tools/votes.mjs "<link>" --save`. It prints every vote and note with item names, the calibration profile,
-and logs the link. Read every note: **a keep with a note means "I like it, change X"**, and the change is not
+Run `node tools/votes.mjs "<link>" --save`. It prints every vote and note with item names, grouped by focus, the
+knobs left on each item (tint, strength, the option it was left on), the calibration profile, and logs the link.
+`--status` lists every focus and where it's at. Read every note: **a keep with a note means "I like it, change X"**, and the change is not
 optional. A remove with a note tells you what to avoid. The round note is the steer for the next round.
 
 ### 2. Fold the keeps in
@@ -76,6 +77,19 @@ errors, nothing clipped by its card, no text under a chip, every control works, 
 Then open the Grid (key `G`) at desktop width (1440px) and phone width (390px): tiles fill the window, every item
 fills its tile, type is readable, and nothing (a toast, a tab bar) sits under a tile's name label.
 Then send one short message: what you folded in, what the round covers, the link. No list of questions at the end.
+
+## Focused loops: "let's do some backgrounds"
+
+When they ask for rounds on one subject ("let's do some backgrounds", "a bunch of order tickets", "just motion",
+"our icons"), start a **focus**: its own track in the app (the Focus menu), its own Kept library, its own brief in
+`taste/focus/<slug>.md`. Every round file has a `focus` (default `"ui"`, the main component loop). Follow
+`reference/focus.md`: name it, ask at most three short questions, write the brief, then write its first round from
+a starter in `starters/` (`backgrounds.js`, `component.js`, `motion.js`) with their own content. After that it's the
+normal loop, built only from that focus's keeps and notes, plus every global call in `taste/profile.md`.
+
+Items can carry **knobs** (`knobs: true`): a tint row and a Strength slider under the card. Whatever they leave on
+goes out with the vote, and `votes.mjs` prints it under the item. Motion rounds (`motion: true`) get Replay and Slow.
+Surfaces use `full: true`. Details are in `reference/authoring.md`.
 
 ## Team rounds: alignment and consensus
 

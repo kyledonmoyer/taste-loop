@@ -9,3 +9,7 @@ window.TL_START_THEME = "dark";
 window.TL_V = 2;
 window.TL_ROUNDS = [1];
 window.TL_KEEPS = [];
+/* TL_FOCI: display names for focused loops (a round's focus is set in its file: focus: "backgrounds"). Optional:
+   a focus without a name here is shown from its slug ("order-ticket" → "Order ticket"); "ui" is "Components".
+   e.g. window.TL_FOCI = { "order-ticket": "Order ticket", glow: "Glows and light" }; */
+window.TL_FOCI = {};
