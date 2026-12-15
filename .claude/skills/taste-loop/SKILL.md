@@ -72,7 +72,7 @@ label it `from: "New idea"`. Size: 12-20 items once they're refining, up to ~50 
 
 ### 4. Check, then hand it over
 
-Open the app (a browser or Playwright) and step through the new round in dark and light (key `T`): no console
+Open the app (a browser or Playwright) and step through the new round in dark and light (key `T`, or `B` for both side by side): no console
 errors, nothing clipped by its card, no text under a chip, every control works, motion off under reduced motion.
 Then open the Grid (key `G`) at desktop width (1440px) and phone width (390px): tiles fill the window, every item
 fills its tile, type is readable, and nothing (a toast, a tab bar) sits under a tile's name label.

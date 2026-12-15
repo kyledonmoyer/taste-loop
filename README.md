@@ -39,7 +39,7 @@ Plain HTML, CSS and JavaScript. No build, no dependencies. Node 18+ for the one 
 | Note | **N** or the pencil. A keep with a note means "like it, change this" |
 | Undo | **Z**, or Undo in the toast after every vote |
 | Grid | **G**: the whole round at a glance, tap any one to (re)vote. **Kept** shows your library so far |
-| Dark / Light | **T**. Every item works in both |
+| Dark / Light / Both | **T** flips dark and light, **B** shows both side by side. Every item works in both |
 | Send | Share sheet on phones, copies a link on desktop. Your votes also stay in this browser |
 
 To use it on a phone, put the folder anywhere you can open it: a local server, a private host, a preview deploy.

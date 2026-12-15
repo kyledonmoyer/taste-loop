@@ -43,7 +43,7 @@ their prices, their formats.
 small real card on top so it's judged in use, not as wallpaper. Turn knobs on (`knobs: true` on the round): every
 colour comes from `var(--tint)` and every amount is multiplied by `var(--str)`, so the tint and strength they leave
 on go out with the vote. Next round, open each kept item on the tint and strength they left (`tint`, `strength` on
-the item). Check every item in light as well as dark: a glow that's lovely on dark often reads as a stain on paper.
+the item). Check every item in light as well as dark (**B** shows both side by side): a glow that's lovely on dark often reads as a stain on paper.
 
 **Motion** (entrances, button states, toasts, counters). Set `motion: true` on the round: each item gets Replay (R)
 and Slow (S, four times slower). One moment per item, looping, with the exact timing written under it in small

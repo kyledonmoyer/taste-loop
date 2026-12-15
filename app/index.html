@@ -245,6 +245,14 @@
   .spec.full { padding: 0; place-items: stretch; }
   .spec.full > * { max-width: none; }
   .tile .spec.full, .tile .spec.full.end { padding-bottom: 0; }
+  /* Both: the item in dark and light side by side (stacked on narrow screens), labelled in the corner. */
+  .pair { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+  .pair > .spec { position: relative; inset: auto; min-width: 0; min-height: 0; }
+  .pair > .spec::after { content: attr(data-mode); position: absolute; top: 10px; left: 12px; z-index: 5; font: 400 10px "DM Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
+  .grid.both { grid-template-columns: 1fr; }
+  .grid.both .tile { aspect-ratio: 2 / 1.1; }
+  @media (min-width: 1200px) { .grid.both { grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); } }
+  @media (max-width: 640px) { .stage .pair { grid-template-columns: none; grid-template-rows: 1fr 1fr; } }
   /* Toasts sit above the knob row while it shows. */
   body.kn .toast { bottom: calc(env(safe-area-inset-bottom) + 150px); }
   body.kn .toast.act { bottom: calc(env(safe-area-inset-bottom) + 196px); }
@@ -310,8 +318,9 @@
     <span class="grow"></span>
     <span class="slowchip" id="slowChip" hidden>Slow ×4</span>
     <span class="prog" id="prog"></span>
-    <div class="seg seg--t" role="group" aria-label="Theme" id="tseg" title="Dark / Light (T)">
+    <div class="seg seg--t" role="group" aria-label="Theme" id="tseg" title="Dark / Both / Light (T, B)">
       <button type="button" data-t="dark" aria-label="Dark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+      <button type="button" data-t="both" aria-label="Both" title="Dark and light side by side (B)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg></button>
       <button type="button" data-t="light" aria-label="Light"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
     </div>
     <button type="button" class="iconbtn" id="gridBtn" aria-pressed="false" aria-label="Grid" title="Grid (G)">
@@ -440,11 +449,12 @@
   var LIGHT_OF = {}, DARK_OF = {};
   Object.keys(PAIRS).forEach(function (d) { LIGHT_OF[d] = PAIRS[d]; DARK_OF[PAIRS[d]] = d; });
   function isLight(g) { return g in DARK_OF || g === "light"; }
-  var VIEW = (store.get(TKEY) || window.TL_START_THEME) === "light" ? "light" : "dark";
-  function look(it) {
+  var VIEW = (function (t) { return t === "light" || t === "both" ? t : "dark"; })(store.get(TKEY) || window.TL_START_THEME);
+  function look(it, view) {
+    view = view || VIEW;
     var g = it.ground || "dark", native = isLight(g) ? "light" : "dark";
-    if (native === VIEW) return { g: g, tx: false, lt: VIEW === "light" };
-    return { g: VIEW === "light" ? (LIGHT_OF[g] || "light") : (DARK_OF[g] || "dark"), tx: hasLit(it), lt: VIEW === "light" };
+    if (native === view) return { g: g, tx: false, lt: view === "light" };
+    return { g: view === "light" ? (LIGHT_OF[g] || "light") : (DARK_OF[g] || "dark"), tx: hasLit(it), lt: view === "light" };
   }
 
   /* ───── Item CSS: "@@" → the item's scope class ───── */
@@ -583,10 +593,18 @@
   function savePos() { saved.round = R.id; saved["f_" + R.focus] = R.id; saved["i" + R.id] = cur ? cur.i : 0; store.set(POS, JSON.stringify(saved)); }
 
   /* ───── Specimens ───── */
-  function buildSpec(it, rr) {
+  /* The item as shown: one spec, or in Both a .pair holding a dark and a light one. */
+  function buildView(it, rr) {
+    if (VIEW !== "both") return buildSpec(it, rr);
+    var w = document.createElement("div"); w.className = "pair";
+    ["dark", "light"].forEach(function (v) { var sp = buildSpec(it, rr, v); sp.dataset.mode = v === "dark" ? "Dark" : "Light"; w.appendChild(sp); });
+    return w;
+  }
+  function specsOf(el) { return !el ? [] : el.classList.contains("spec") ? [el] : [].slice.call(el.querySelectorAll(":scope > .spec")); }
+  function buildSpec(it, rr, view) {
     rr = rr || R;
     var el = document.createElement("div");
-    var lk = look(it);
+    var lk = look(it, view);
     el.className = "spec g-" + lk.g + (it.dots ? " dots" : "") + (it.place === "end" ? " end" : "") + (it.full ? " full" : "") + (lk.tx ? " tx" : "") + (lk.lt ? " lt" : "") + " u" + rr.id + "-" + pad2(it.id);
     el.dataset.r = rr.id; el.dataset.i = it.id;
     applyKnobs(el, rr, it);
@@ -627,13 +645,13 @@
   UIR._pick = function (el, v) {
     var sp = el && el.closest && el.closest(".spec"); if (!sp || !sp.dataset.r || sp.closest(".tile")) return;
     setKnob(+sp.dataset.r, +sp.dataset.i, { p: String(v).slice(0, 60) });
-    if (cur && cur.sp === sp) syncKnobs();
+    if (cur && cur.sps.indexOf(sp) >= 0) syncKnobs();
   };
   UIR._picked = function (el) { var sp = el && el.closest && el.closest(".spec"); return sp && sp.dataset.r ? (knobOf(+sp.dataset.r, +sp.dataset.i).p || "") : ""; };
   function refreshKnobs() {
     if (!cur) return;
-    var v = applyKnobs(cur.sp, R, cur.it);
-    try { cur.sp.dispatchEvent(new CustomEvent("tl-knobs", { detail: UIR.knobs(cur.sp) })); } catch (e) {}
+    var v;
+    cur.sps.forEach(function (sp) { v = applyKnobs(sp, R, cur.it); try { sp.dispatchEvent(new CustomEvent("tl-knobs", { detail: UIR.knobs(sp) })); } catch (e) {} });
     return v;
   }
   function syncKnobs() {
@@ -641,7 +659,8 @@
     bar.innerHTML = "";
     if (!cur || (!cfg && !p)) { bar.hidden = true; document.body.classList.remove("kn"); return; }
     bar.hidden = false; document.body.classList.add("kn");
-    var v = applyKnobs(cur.sp, R, cur.it), cs = getComputedStyle(cur.sp);
+    var v; cur.sps.forEach(function (sp) { v = applyKnobs(sp, R, cur.it); });
+    var cs = getComputedStyle(cur.sp);
     if (cfg && cfg.tints) {
       var row = document.createElement("div"); row.className = "tints"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Tint");
       var known = false;
@@ -706,13 +725,15 @@
   function makeSlot(i) {
     var it = items()[i], el = document.createElement("div");
     el.className = "card";
-    var sp = buildSpec(it); el.appendChild(sp);
-    return { i: i, it: it, el: el, sp: sp };
+    var v = buildView(it); el.appendChild(v);
+    var sps = specsOf(v);
+    return { i: i, it: it, el: el, sp: sps[0], sps: sps };
   }
   function unmount(slot, later) {
     if (!slot) return;
-    var el = slot.el, sp = slot.sp;
-    if (later) setTimeout(function () { dropSpec(sp); el.remove(); }, 170); else { dropSpec(sp); el.remove(); }
+    var el = slot.el, sps = slot.sps;
+    function go() { sps.forEach(dropSpec); el.remove(); }
+    if (later) setTimeout(go, 170); else go();
   }
   function mount(slot) {
     stage.insertBefore(slot.el, $("stampDrop"));
@@ -793,6 +814,7 @@
     else if (e.key === "n" && cur && !gridOpen()) { e.preventDefault(); noteOpen(true, true); }
     else if (e.key === "g") openGrid(!gridOpen());
     else if (e.key === "t") setTheme(VIEW === "dark" ? "light" : "dark");
+    else if (e.key === "b") setTheme(VIEW === "both" ? "dark" : "both");
     else if (e.key === "r") replay();
     else if (e.key === "s") setSlow(!SLOW);
     else if (e.key === "f" && FOCI.length > 1) { e.preventDefault(); focusMenu(true); }
@@ -869,7 +891,7 @@
   stage.addEventListener("click", function (e) { if (stage._dragged) { e.stopPropagation(); e.preventDefault(); stage._dragged = false; } }, true);
   stage.addEventListener("pointerup", function () { if (drag && drag.on) stage._dragged = true; }, true);
 
-  /* ───── Dark / Light toggle ───── */
+  /* ───── Dark / Both / Light toggle (Both = the item in each, side by side) ───── */
   function syncTheme() { [].forEach.call($("tseg").children, function (b) { b.setAttribute("aria-pressed", b.dataset.t === VIEW); }); }
   function setTheme(t) {
     if (t === VIEW) return;
@@ -1054,7 +1076,7 @@
   });
   function teardownGrid() { [].forEach.call(gridEl.querySelectorAll(".spec"), dropSpec); gridEl.textContent = ""; gridKey = 0; }
   function buildGrid() {
-    teardownGrid(); gridKey = R.id; syncMode();
+    teardownGrid(); gridKey = R.id; syncMode(); gridEl.classList.toggle("both", VIEW === "both");
     var kept = gridMode === "kept", list = kept ? keptList() : items().map(function (it) { return { r: R, it: it }; });
     $("about").textContent = kept ? (list.length ? "Everything you've kept" + (FOCI.length > 1 ? " in " + fname(F) : "") + ((window.TL_KEEPS || []).length ? ", newest version of each" : "") + ". Tap one to open it in its round." : "Nothing kept yet.") : (R.blurb || "");
     $("rnoteGrid").value = RN[R.id] || "";
@@ -1064,7 +1086,7 @@
       el.type = "button"; el.className = "tile"; el.dataset.i = i; el._r = x.r; el._it = it;
       el.setAttribute("aria-label", (kept ? "R" + x.r.id + " " : "") + pad2(it.id) + " " + it.name);
       var inn = document.createElement("div"); inn.className = "tile__in"; inn.setAttribute("inert", ""); inn.setAttribute("aria-hidden", "true");
-      inn.appendChild(buildSpec(it, x.r)); el.appendChild(inn);
+      inn.appendChild(buildView(it, x.r)); el.appendChild(inn);
       var lab = document.createElement("i"); lab.textContent = (kept ? "R" + x.r.id + " · " : pad2(it.id) + " · ") + it.name; el.appendChild(lab);
       el.appendChild(document.createElement("b"));
       var u = document.createElement("u"); u.innerHTML = UIR.icon("pencil"); el.appendChild(u);
@@ -1081,7 +1103,8 @@
   function fitTiles() {
     var t = gridEl.firstElementChild; if (!t) return;
     var w = t.getBoundingClientRect().width; if (!w) return;
-    var c = Math.max(TILE_MIN, Math.round(w)), k = w / c, h = Math.round(c * 1.1);
+    // In Both each tile holds two items side by side, so its canvas is twice as wide (and the tile half as tall).
+    var two = VIEW === "both", c = Math.max(TILE_MIN * (two ? 2 : 1), Math.round(w)), k = w / c, h = Math.round(c * (two ? 0.55 : 1.1));
     gridEl.style.setProperty("--k", k.toFixed(4));
     [].forEach.call(gridEl.querySelectorAll(".tile__in"), function (x) { x.style.width = c + "px"; x.style.height = h + "px"; x.style.transform = "scale(" + k + ")"; });
   }
