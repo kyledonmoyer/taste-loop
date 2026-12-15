@@ -35,7 +35,9 @@ export function loadRounds() {
   const idx = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(ROUNDS_DIR, "index.js"), "utf8"), idx);
   const list = idx.window.TL_ROUNDS || [];
-  const reg = { round: (r) => { rounds[r.id] = r; }, icon: () => "", rounds: [] };
+  FOCI_META = idx.window.TL_FOCI || {};
+  const reg = { round: (r) => { r.focus = String(r.focus || "ui"); rounds[r.id] = r; }, icon: () => "", rounds: [],
+    pick: () => {}, picked: () => "", knobs: () => ({ tint: "", strength: 1 }), speed: () => 1 };
   for (const n of list) {
     const f = path.join(ROUNDS_DIR, `round-${n}.js`);
     if (!fs.existsSync(f)) continue;
@@ -47,3 +49,20 @@ export function loadRounds() {
   return rounds;
 }
 
+
+/* Focus names (TL_FOCI in rounds/index.js), the same way the app shows them. */
+let FOCI_META = {};
+export function focusName(f) {
+  const m = FOCI_META[f];
+  if (m) return typeof m === "string" ? m : (m.name || f);
+  return f === "ui" ? "Components" : String(f).replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+/* A knob record { c, s, p } → "tint up · strength 140% · left on Line". */
+export function knobText(k) {
+  if (!k || typeof k !== "object") return "";
+  const out = [];
+  if (k.c) out.push(`tint ${k.c}`);
+  if (k.s) out.push(`strength ${k.s}%`);
+  if (k.p) out.push(`left on "${k.p}"`);
+  return out.join(" · ");
+}

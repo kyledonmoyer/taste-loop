@@ -8,7 +8,7 @@
    node tools/team.mjs --issue owner/repo#12        every link in a GitHub issue's body and comments
    pbpaste | node tools/team.mjs                    links on stdin
 
-   --round N        which round (default: the newest round in the links)
+   --round N        which round (default: the newest round anyone voted in; rounds of every focus count)
    --expect 5       or --expect "Sam,Ana,Lee": holds the results back until everyone is in (stays blind)
    --now            show results even if someone's missing
    --no-write       print only; otherwise also writes taste/team/round-N-alignment.md + .html
@@ -84,7 +84,8 @@ for (const { link, author } of found) {
 }
 const all = [...voters.values()];
 const rounds = loadRounds();
-const roundId = +opt("--round") || Math.max(...all.flatMap((v) => Object.keys(v.rounds).map(Number)));
+const voted = (o) => o && ((o.y || []).length + (o.n || []).length) > 0; // a round with only knobs or notes isn't the round
+const roundId = +opt("--round") || Math.max(...all.flatMap((v) => Object.keys(v.rounds).filter((r) => voted(v.rounds[r])).map(Number)), ...(all.some((v) => Object.values(v.rounds).some(voted)) ? [] : all.flatMap((v) => Object.keys(v.rounds).map(Number))));
 const R = rounds[roundId];
 const people = all.filter((v) => v.rounds[roundId]);
 const without = all.filter((v) => !v.rounds[roundId]).map((v) => v.name);

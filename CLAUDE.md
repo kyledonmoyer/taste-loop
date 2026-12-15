@@ -6,7 +6,10 @@ A keep / remove review of live UI components, in rounds, that converges on one p
 - When someone pastes a link with `?ui=`, it's a taste loop Send: run `node tools/votes.mjs "<link>" --save` first.
 - Several `?ui=` links with `&who=` names (or a GitHub issue of them) = a team round: run
   `node tools/team.mjs "<link>" "<link>" …` (or `--issue owner/repo#N`) and follow "Team rounds" in the skill.
-- `taste/profile.md → Decisions` are standing calls. Never ask one again, never break one.
+- "Let's do some backgrounds" / "a bunch of order tickets" / "just motion" = a focused loop: follow "Focused loops"
+  in the skill (`reference/focus.md`, starters in `.claude/skills/taste-loop/starters/`).
+- `taste/profile.md → Decisions` are standing calls. Never ask one again, never break one. A focus's own calls are
+  in `taste/focus/<name>.md`.
 - Round and item ids are permanent. Append, never renumber, never delete a round.
 - Items use ground variables only (see `app/grounds.css`).
 
