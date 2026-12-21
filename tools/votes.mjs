@@ -42,6 +42,17 @@ function report(data, rounds) {
       if (unvoted.length) out.push(`  (not voted yet: ${unvoted.join(", ")})`);
     }
     if (o.note) out.push(`  Round note: "${o.note}"`);
+    if (o.a && Object.keys(o.a).length) {
+      /* Tune: axes the person dragged at the end of the round (0 = first pole, 1 = second). Their own read: it wins
+         over what the calibration votes imply. */
+      const poles = {};
+      for (const r of Object.values(rounds)) for (const it of r.items || []) if (it.axis && it.pole) (poles[it.axis] ||= []).includes(it.pole) || poles[it.axis].push(it.pole);
+      out.push("  Tune (set by hand, wins over the votes):");
+      for (const [ax, v] of Object.entries(o.a)) {
+        const p = poles[ax] || ["0", "1"], read = v < .4 ? p[0] : v > .6 ? p[1] : "either";
+        out.push(`    ${ax.padEnd(10)} ${read}  (${Math.round(v * 100)} of 100 toward ${p[1]})`);
+      }
+    }
   }
   const ax = Object.keys(axes);
   if (ax.length) {

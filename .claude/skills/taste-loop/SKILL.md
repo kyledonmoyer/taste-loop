@@ -40,6 +40,9 @@ Run `node tools/votes.mjs "<link>" --save`. It prints every vote and note with i
 knobs left on each item (tint, strength, the option it was left on), the calibration profile, and logs the link.
 `--status` lists every focus and where it's at. Read every note: **a keep with a note means "I like it, change X"**, and the change is not
 optional. A remove with a note tells you what to avoid. The round note is the steer for the next round.
+**Tune** rows (printed under the round) are axes the person dragged by hand at the end of the round: they win over
+what the calibration votes imply. Write a moved row into `taste/profile.md` as a Decision ("Buttons: sharp (Tune,
+R3)") and build the next round to match it.
 
 ### 2. Fold the keeps in
 

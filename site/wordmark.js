@@ -140,7 +140,29 @@
       return c;
     };
     this.LV = cellStrip(true, cs * 24); this.LH = cellStrip(false, cs * 40);
-    this.LB = blur(LS, 6);
+    /* glow source: the screen's shape in warm light (gold toward cream in dark, a pale gold in light), blurred by
+       halving step by step so the halo stays round, never blocky */
+    var GL = canvas(W, H), gx = GL.getContext("2d");
+    gx.drawImage(LS, 0, 0); gx.globalCompositeOperation = "source-in";
+    gx.fillStyle = this.dark ? this.gold : "rgba(214,184,120,1)"; gx.fillRect(0, 0, W, H);
+    var soft = function (src, k) {
+      var c = src, s = 1;
+      while (s < k) {
+        var n = canvas(Math.max(1, Math.ceil(c.width / 2)), Math.max(1, Math.ceil(c.height / 2))), nx = n.getContext("2d");
+        nx.imageSmoothingQuality = "high"; nx.drawImage(c, 0, 0, n.width, n.height); c = n; s *= 2;
+      }
+      /* fade to nothing before the canvas edge, so the halo never shows a straight cut */
+      var fx = c.getContext("2d"), m = Math.max(2, Math.round(c.width * .06)), mv = Math.max(2, Math.round(c.height * .16));
+      fx.globalCompositeOperation = "destination-in";
+      var gh = fx.createLinearGradient(0, 0, c.width, 0);
+      gh.addColorStop(0, "rgba(0,0,0,0)"); gh.addColorStop(m / c.width, "#000"); gh.addColorStop(1 - m / c.width, "#000"); gh.addColorStop(1, "rgba(0,0,0,0)");
+      fx.fillStyle = gh; fx.fillRect(0, 0, c.width, c.height);
+      var gv = fx.createLinearGradient(0, 0, 0, c.height);
+      gv.addColorStop(0, "rgba(0,0,0,0)"); gv.addColorStop(mv / c.height, "#000"); gv.addColorStop(1 - mv / c.height, "#000"); gv.addColorStop(1, "rgba(0,0,0,0)");
+      fx.fillStyle = gv; fx.fillRect(0, 0, c.width, c.height);
+      return c;
+    };
+    this.LB = soft(GL, 4); this.LB2 = soft(GL, 16); this.LB3 = soft(GL, 32);
     this.draw(performance.now());
   };
 
@@ -153,6 +175,17 @@
       else x.drawImage(src, 0, 0, cs, cs, px + p, py, cs, cs);
     }
     x.globalAlpha = 1;
+  };
+
+  /* the screen's own light: three soft copies of the cells, added on (dark) or laid under (light) */
+  Wordmark.prototype.shine = function (x, amt) {
+    x.globalCompositeOperation = this.dark ? "lighter" : "source-over";
+    x.imageSmoothingQuality = "high";
+    var k = this.dark ? .62 : .9;
+    x.globalAlpha = Math.min(1, .7 * amt * k); x.drawImage(this.LB3, 0, 0, this.W, this.H);
+    x.globalAlpha = Math.min(1, .55 * amt * k); x.drawImage(this.LB2, 0, 0, this.W, this.H);
+    x.globalAlpha = Math.min(1, .3 * amt * k); x.drawImage(this.LB, 0, 0, this.W, this.H);
+    x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
   };
 
   Wordmark.prototype.add = function () { return this.dark ? "lighter" : "multiply"; };
@@ -168,7 +201,7 @@
         var len = Math.floor(Math.min(this.H - c[1], max * env * (.5 + f)) / cs) * cs;
         if (len >= cs) this.run(x, c[0], c[1], len, true, .5 + .5 * env);
       }
-      x.globalAlpha = 1; x.drawImage(this.LS, 0, 0);
+      x.globalAlpha = 1; this.shine(x, .9); x.drawImage(this.LS, 0, 0);
     } },
     { name: "Chroma slices", draw: function (x, t) {
       var n = 9, bh = this.H / n, amp = this.fs * .05, k = t / 1000;
@@ -211,7 +244,7 @@
         var len = Math.floor(Math.min(room - r[0], this.fs * 1.6 * env * env * env) / cs) * cs;
         if (len >= cs) this.run(x, r[0], r[1], len, false, 1);
       }
-      x.drawImage(this.LS, 0, 0);
+      this.shine(x, .9); x.drawImage(this.LS, 0, 0);
     } },
     { name: "Melt", draw: function (x, t) {
       var s = this.step, k = t / 1000, amp = this.fs * .22;
@@ -236,10 +269,9 @@
     } },
     { name: "Liquid screen", draw: function (x, t) {
       var cs = this.cs, k = t / 4000;
-      /* the screen glows, light runs slowly down a few columns, a soft scan passes over */
-      x.globalCompositeOperation = this.dark ? "lighter" : "source-over";
-      x.globalAlpha = this.dark ? .45 : .18; x.drawImage(this.LB, 0, 0, this.W, this.H);
-      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+      /* the whole screen breathes brighter and back, light runs slowly down a few columns */
+      var br = .5 + .5 * Math.sin(t / 2600 * 6.2832 / 2);
+      this.shine(x, .9 + .9 * br);
       for (var i = 0; i < this.lcols.length; i++) {
         var c = this.lcols[i], f = c[2];
         if (f > .7) continue;
@@ -247,13 +279,9 @@
         var len = Math.floor(Math.min(this.H - c[1], this.fs * .6 * Math.sin(ph * 3.1416)) / cs) * cs;
         if (len >= cs) this.run(x, c[0], c[1], len, true, .35 + .4 * Math.sin(ph * 3.1416));
       }
-      x.globalAlpha = 1; x.drawImage(this.LS, 0, 0);
-      var sy = ((t / 5200) % 1) * this.H, band = this.fs * .18;
-      x.globalCompositeOperation = this.dark ? "lighter" : "source-over"; x.globalAlpha = this.dark ? .5 : .25;
-      x.drawImage(this.LS, 0, sy, this.W, band, 0, sy, this.W, band);
-      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+      x.drawImage(this.LS, 0, 0);
+      if (this.dark) { x.globalCompositeOperation = "lighter"; x.globalAlpha = .18 * br; x.drawImage(this.LS, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; }
     } }
-
   ];
   var SHOW = [0, 1, 2, 3, 4];
 

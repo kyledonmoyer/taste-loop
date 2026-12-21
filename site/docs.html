@@ -181,6 +181,7 @@ details p { padding: 0 0 20px; }
           <tr><td>Focus</td><td><kbd>F</kbd> switches between focused loops, once there’s more than one</td></tr>
           <tr><td>Tint / Strength</td><td>Chips and a slider under the card, on items that have them</td></tr>
           <tr><td>Replay / Slow</td><td><kbd>R</kbd> and <kbd>S</kbd> on motion items</td></tr>
+          <tr><td>Tune</td><td>At the end of every round: the calibration axes, set from your votes. Drag a row (or tap a side, or use the arrow keys) to correct it. <b>Back to my votes</b> undoes it.</td></tr>
           <tr><td>Send</td><td>Share sheet on phones, copies a link on desktop. Votes also stay in this browser.</td></tr>
         </tbody>
       </table></div>
@@ -190,7 +191,7 @@ details p { padding: 0 0 20px; }
       <h2>Send and read</h2>
       <p>Send makes one link that carries every vote and note. Paste it to Claude, which runs:</p>
       <div class="code"><pre>node tools/votes.mjs "<span class="m">&lt;link&gt;</span>" --save</pre><button class="copy" aria-label="Copy" data-copy='node tools/votes.mjs "<link>" --save'><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="ok ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></button></div>
-      <p style="margin-top:20px">It prints every keep, remove and note by item name, the settings you left on each item, and your calibration result, then logs the link to <code>taste/votes.jsonl</code>. Nothing is ever lost: you can ask to see every remove again.</p>
+      <p style="margin-top:20px">It prints every keep, remove and note by item name, the settings you left on each item, your calibration result and any Tune rows you moved, then logs the link to <code>taste/votes.jsonl</code>. Nothing is ever lost: you can ask to see every remove again.</p>
       <div class="callout"><p>The link is the only transport. No server, no account, no tracking. Your votes go where you paste them.</p></div>
     </section>
 
@@ -201,6 +202,7 @@ details p { padding: 0 0 20px; }
 - One accent colour. Everything else is ink.  <span class="m">(Calibration: colour, restrained)</span>
 - Green and red mean gains and losses only.     <span class="m">(R2 #4 note)</span>
 - Swipe a watchlist row to set an alert.       <span class="m">(R3 #7 keep)</span></pre></div>
+      <p style="margin-top:20px">Tune is your own read of yourself, so it wins over what the votes imply. A row you drag to Sharp after keeping soft buttons becomes Sharp in the profile.</p>
       <p style="margin-top:20px">Once a call is written down, Claude never asks it again and never breaks it. When a newer note disagrees, the note wins and the profile is updated. See <a href="https://github.com/kyledonmoyer/taste-loop/blob/main/examples/example-profile.md">a worked example</a> for Halden, a made-up trading app.</p>
     </section>
 

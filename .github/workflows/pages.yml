@@ -25,7 +25,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -R site/. _site/
-          cp demo/taste-loop-demo.html _site/demo.html
+          { echo '<!DOCTYPE html><meta charset="utf-8">'; cat demo/taste-loop-demo.html; } > _site/demo.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
