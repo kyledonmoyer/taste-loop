@@ -718,7 +718,7 @@ Saved to taste/votes.jsonl</pre>
     const w = glow.clientWidth, h = glow.clientHeight; if (!w || !h) return;
     const k = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(w * k), H = Math.round(h * k);
     gcv.width = W; gcv.height = H;
-    const cs = getComputedStyle(document.documentElement), dark = document.documentElement.getAttribute("data-theme") !== "light";
+    const cs = getComputedStyle(document.documentElement), dark = true;
     const bg = hex(cs.getPropertyValue("--bg")), acc = hex(cs.getPropertyValue("--acc")), gold = hex(cs.getPropertyValue("--gold"));
     /* wide tobacco wash, then a warmer gold core; light mode lifts the gold toward paper so it reads as warm light */
     const wash = dark ? acc : gold.map((c, i) => c + (bg[i] - c) * .45);
@@ -747,7 +747,6 @@ Saved to taste/votes.jsonl</pre>
   }
   let bt = 0; const reBloom = () => { clearTimeout(bt); bt = setTimeout(bloom, 120); };
   new ResizeObserver(reBloom).observe(glow);
-  new MutationObserver(reBloom).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   /* ---- Demo: the page keeps scrolling until you click into the app; leaving it hands the scroll back ---- */
   const tf = document.querySelector(".try-frame");

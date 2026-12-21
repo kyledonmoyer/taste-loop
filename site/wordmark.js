@@ -26,7 +26,6 @@
     var self = this;
     host.addEventListener("click", function () { self.next(); });
     new ResizeObserver(function () { self.build(); }).observe(host);
-    new MutationObserver(function () { self.build(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     new IntersectionObserver(function (es) { self.on = es[0].isIntersecting; self.loop(); }).observe(host);
     document.addEventListener("visibilitychange", function () { self.loop(); });
   }
@@ -52,7 +51,7 @@
     this.W = Math.round(w * dpr); this.H = Math.round(h * dpr);
     this.cv.width = this.W; this.cv.height = this.H;
     this.cv.style.width = w + "px"; this.cv.style.height = h + "px";
-    this.dark = document.documentElement.getAttribute("data-theme") !== "light";
+    this.dark = true; /* the site is dark only */
     this.ink = root.getPropertyValue("--ink").trim() || "#d8cec3";
     this.acc = root.getPropertyValue("--acc").trim() || "#c7a27a";
     this.gold = root.getPropertyValue("--gold").trim() || "#c3a670";

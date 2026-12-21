@@ -2,7 +2,9 @@
 (function () {
   "use strict";
   var root = document.documentElement;
-  root.setAttribute("data-theme", "dark"); /* dark only */
+  /* Dark only. Hosts that set their own theme on <html> get put back. */
+  var keep = function () { if (root.getAttribute("data-theme") !== "dark") root.setAttribute("data-theme", "dark"); };
+  keep(); new MutationObserver(keep).observe(root, { attributes: true, attributeFilter: ["data-theme", "class"] });
   try { localStorage.removeItem("tl-site-theme"); } catch (e) {}
 
   document.addEventListener("DOMContentLoaded", function () {
