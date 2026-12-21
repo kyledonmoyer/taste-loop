@@ -53,7 +53,15 @@ code, kbd, pre { font-family: var(--mono); font-size: .88em; }
 .bar.is-scrolled { border-bottom-color: var(--line); }
 .bar .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; letter-spacing: -.01em; }
-.mark { width: 22px; height: 22px; color: var(--acc); }
+.bw { position: relative; display: inline-block; font-size: 16.5px; font-weight: 500; letter-spacing: -.025em; color: var(--ink); }
+.bw::before, .bw::after { content: attr(data-t); position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.bw::before { color: var(--acc); }
+.bw::after { color: var(--gold); }
+.brand:hover .bw::before { animation: bwA .5s steps(2, end) 1; }
+.brand:hover .bw::after { animation: bwB .5s steps(2, end) 1; }
+@keyframes bwA { 0% { opacity: .9; transform: translate(-3px, 0); clip-path: inset(0 0 55% 0); } 50% { opacity: .9; transform: translate(2px, 0); clip-path: inset(40% 0 20% 0); } 100% { opacity: 0; transform: none; } }
+@keyframes bwB { 0% { opacity: .8; transform: translate(3px, 0); clip-path: inset(50% 0 0 0); } 50% { opacity: .8; transform: translate(-2px, 0); clip-path: inset(0 0 60% 0); } 100% { opacity: 0; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .brand:hover .bw::before, .brand:hover .bw::after { animation: none; } }
 .bar nav { display: flex; gap: 22px; margin-left: auto; font-size: 14.5px; }
 .bar nav a { text-decoration: none; color: var(--soft); transition: color .25s; }
 .bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); }
