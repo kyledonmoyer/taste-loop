@@ -18,19 +18,20 @@
 <script src="wordmark.js" defer></script>
 <style>
 /* ---- Hero ---- */
-.hero { padding-block: clamp(48px, 8vw, 104px) clamp(72px, 9vw, 120px); }
-.hero .wrap { display: grid; gap: clamp(48px, 6vw, 80px); align-items: center; }
-@media (min-width: 980px) { .hero .wrap { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+.hero { padding-block: clamp(40px, 7vw, 96px) clamp(72px, 9vw, 120px); text-align: center; }
+.hero .wrap { display: grid; gap: clamp(56px, 7vw, 96px); justify-items: center; }
+.hero .wrap > div:first-child { display: grid; justify-items: center; width: 100%; }
 .hero h1 { margin-bottom: 22px; }
-.hero .sub { font-size: clamp(24px, 2.6vw, 32px); letter-spacing: -.02em; line-height: 1.2; margin-bottom: 20px; max-width: 20em; text-wrap: balance; }
-.hero .lede { margin-bottom: 36px; }
+.hero .sub { font-size: clamp(26px, 3.2vw, 40px); letter-spacing: -.025em; line-height: 1.15; margin-bottom: 22px; max-width: 18em; text-wrap: balance; }
+.hero .lede { margin: 0 auto 36px; text-wrap: balance; }
+.hero .ctas { justify-content: center; }
 .ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-.hero .cmd { max-width: 520px; }
+.hero .cmd { width: min(100%, 520px); text-align: left; }
 .hero .then { margin-top: 14px; font-size: 14.5px; color: var(--soft); }
 .hero .then b { font-weight: 500; color: var(--ink); }
 
 /* The review card */
-.rc { width: 100%; max-width: 500px; justify-self: center; padding: 14px; }
+.rc { width: 100%; max-width: 520px; justify-self: center; text-align: left; padding: 14px; }
 .rc .top { display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 14px; }
 .rc .count { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .rc .count b { color: var(--ink); font-weight: 500; }
@@ -91,9 +92,12 @@
 @keyframes blink { 50% { opacity: 0; } }
 
 /* ---- Why ---- */
-.why { display: grid; gap: 1px; background: var(--line); border-block: 1px solid var(--line); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.why { display: grid; gap: 1px; background: var(--line); border-block: 1px solid var(--line); grid-template-columns: 1fr; }
+@media (min-width: 640px) { .why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1080px) { .why { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .why > div { background: var(--bg); padding: 36px 28px 40px 0; display: grid; gap: 12px; align-content: start; }
-@media (min-width: 700px) { .why > div { padding: 40px 32px 44px; } .why > div:first-child { padding-left: 0; } }
+@media (min-width: 640px) { .why > div { padding: 40px 32px 44px; } .why > div:nth-child(odd) { padding-left: 0; } }
+@media (min-width: 1080px) { .why > div:nth-child(odd) { padding-left: 32px; } .why > div:first-child { padding-left: 0; } }
 .why p { color: var(--soft); }
 
 .origin { display: grid; gap: 28px; margin-top: clamp(64px, 8vw, 96px); }
@@ -277,15 +281,9 @@ html.kd-keys .ax .tr:focus-visible i { box-shadow: 0 0 0 4px color-mix(in srgb, 
 .close .cmd { width: min(100%, 520px); margin-top: 8px; }
 
 /* Wordmark: the name run live through Photo Lab effects (wordmark.js) */
-.hero h1.wm { font-size: clamp(56px, 15vw, 112px); margin: 0 0 4px; cursor: pointer; line-height: 1; -webkit-tap-highlight-color: transparent; }
-.wm canvas { display: block; pointer-events: none; }
+.hero h1.wm { font-size: clamp(64px, 16vw, 230px); width: 100%; margin: 0 0 clamp(8px, 1.5vw, 20px); cursor: pointer; line-height: 1; -webkit-tap-highlight-color: transparent; }
+.wm canvas { display: block; margin-inline: auto; pointer-events: none; }
 .wm.wm-live .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.wmfx { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px 0 12px; margin-bottom: 26px; border: 1px solid var(--line); border-radius: 999px;
-  background: none; color: var(--acc); font: 500 11.5px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; cursor: pointer; transition: border-color .25s, background-color .25s; }
-.wmfx:hover { border-color: color-mix(in srgb, var(--acc) 40%, transparent); background: var(--chip); }
-.wmfx [data-wm-fx] { transition: opacity .18s, filter .18s; }
-.wmfx [data-wm-fx].swap { opacity: 0; filter: blur(3px); }
-.wmfx svg { width: 13px; height: 13px; }
 
 /* Finale: the close + footer sit on a warm glow rising from the bottom */
 .finale { position: relative; overflow: hidden; isolation: isolate; }
@@ -310,11 +308,6 @@ html.kd-keys .ax .tr:focus-visible i { box-shadow: 0 0 0 4px color-mix(in srgb, 
       <a href="https://github.com/kyledonmoyer/taste-loop">GitHub</a>
     </nav>
     <div class="end">
-      <div class="ts" role="group" aria-label="Theme">
-        <button data-m="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-        <button data-m="light" aria-label="Light" title="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-        <button data-m="system" aria-label="System" title="System"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
-      </div>
       <a class="btn sm fill" href="docs.html#start">Get started</a>
     </div>
   </div>
@@ -326,7 +319,6 @@ html.kd-keys .ax .tr:focus-visible i { box-shadow: 0 0 0 4px color-mix(in srgb, 
   <div class="wrap">
     <div>
       <h1 class="wm rv" data-wm><span class="sr">Taste loop</span></h1>
-      <button class="wmfx rv" type="button" id="wmNext" aria-label="Next effect"><span data-wm-fx>Pixel drip</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <p class="sub rv" style="--d:80ms">Build a component library by saying yes or no.</p>
       <p class="lede rv" style="--d:160ms">Claude makes a round of live components. You keep or remove each one, with a note when it’s close. Every round after is built only from what you kept, until it makes what you would have made.</p>
       <div class="ctas rv" style="--d:240ms">
@@ -733,7 +725,7 @@ Saved to taste/votes.jsonl</pre>
     const core = dark ? gold.map((c, i) => c + (238 - c) * .35) : gold.map((c, i) => c + (bg[i] - c) * .2);
     const a1 = dark ? .62 : .34, a2 = dark ? .55 : .26;
     const x = gcv.getContext("2d"), img = x.createImageData(W, H), d = img.data;
-    const cx = W / 2, cy = H * 1.06, rx1 = W * .5, ry1 = H * .78, rx2 = W * .24, ry2 = H * .46, pitch = 18 * k;
+    const cx = W / 2, cy = H * 1.24, rx1 = W * .55, ry1 = H * .8, rx2 = W * .26, ry2 = H * .44, pitch = 18 * k;
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
       const u1 = (X - cx) / rx1, v1 = (y - cy) / ry1, u2 = (X - cx) / rx2, v2 = (y - cy) / ry2;
@@ -767,7 +759,6 @@ Saved to taste/votes.jsonl</pre>
   }
 
   /* ---- Wordmark: tap the name or the chip for the next effect ---- */
-  $("wmNext").addEventListener("click", () => { const h = document.querySelector("[data-wm]"); if (h && h._wm) h._wm.next(); });
 
   /* ---- Profile decisions, written one by one (Halden, made up) ---- */
   const DEC = [

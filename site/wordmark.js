@@ -22,7 +22,7 @@
     this.cv.setAttribute("aria-hidden", "true");
     this.ctx = this.cv.getContext("2d");
     host.appendChild(this.cv);
-    this.i = 0; this.t0 = performance.now(); this.on = false; this.raf = 0;
+    this.i = SHOW[0]; this.t0 = performance.now(); this.on = false; this.raf = 0;
     var self = this;
     host.addEventListener("click", function () { self.next(); });
     new ResizeObserver(function () { self.build(); }).observe(host);
@@ -38,9 +38,16 @@
     mc.font = "400 " + fs + "px \"DM Sans\", system-ui, sans-serif";
     try { mc.letterSpacing = (-0.045 * fs) + "px"; } catch (e) {}
     var tw = mc.measureText(TEXT).width;
-    var left = this.host.getBoundingClientRect().left, room = document.documentElement.clientWidth - left - 6;
-    this.pad = Math.round(fs * 0.08);
-    var w = Math.max(this.host.clientWidth, Math.min(Math.ceil(tw + this.pad + fs * 1.1), room)), h = Math.round(fs * 1.62);
+    var w, h = Math.round(fs * 1.62), vw = document.documentElement.clientWidth;
+    if (getComputedStyle(this.host).textAlign === "center") {
+      /* centred: equal room both sides for trails, never past the window */
+      var side = Math.max(4, Math.min(fs * .55, (vw - tw) / 2 - 6));
+      this.pad = Math.round(side); w = Math.ceil(tw + 2 * side);
+    } else {
+      var left = this.host.getBoundingClientRect().left, room = vw - left - 6;
+      this.pad = Math.round(fs * 0.08);
+      w = Math.max(this.host.clientWidth, Math.min(Math.ceil(tw + this.pad + fs * 1.1), room));
+    }
     this.dpr = dpr; this.fs = fs * dpr;
     this.W = Math.round(w * dpr); this.H = Math.round(h * dpr);
     this.cv.width = this.W; this.cv.height = this.H;
@@ -283,7 +290,7 @@
       if (this.dark) { x.globalCompositeOperation = "lighter"; x.globalAlpha = .18 * br; x.drawImage(this.LS, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; }
     } }
   ];
-  var SHOW = [0, 1, 2, 3, 4];
+  var SHOW = [7, 1, 2, 3, 0, 4];
 
   /* the cut between looks: slabs jump sideways for a beat */
   function glitch(x, t, self) {

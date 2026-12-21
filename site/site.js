@@ -1,32 +1,11 @@
-/* Taste loop site: theme switch, copy buttons, reveal on scroll. Shared by every page. */
+/* Taste loop site: copy buttons, reveal on scroll. Shared by every page. */
 (function () {
   "use strict";
   var root = document.documentElement;
-  var KEY = "tl-site-theme";
-  var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
-  var MODES = ["dark", "light", "system"];
-
-  function stored() { try { return localStorage.getItem(KEY) || "dark"; } catch (e) { return "dark"; } }
-  function resolve(m) { return m === "system" ? (mq && mq.matches ? "light" : "dark") : m; }
-  function apply(m) {
-    root.setAttribute("data-theme", resolve(m));
-    var sw = document.querySelector(".ts");
-    if (!sw) return;
-    sw.style.setProperty("--ti", MODES.indexOf(m));
-    sw.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.m === m ? "true" : "false"); });
-  }
-  apply(stored());
-  if (mq && mq.addEventListener) mq.addEventListener("change", function () { if (stored() === "system") apply("system"); });
+  root.setAttribute("data-theme", "dark"); /* dark only */
+  try { localStorage.removeItem("tl-site-theme"); } catch (e) {}
 
   document.addEventListener("DOMContentLoaded", function () {
-    apply(stored());
-    var sw = document.querySelector(".ts");
-    if (sw) sw.addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return;
-      try { localStorage.setItem(KEY, b.dataset.m); } catch (er) {}
-      apply(b.dataset.m);
-    });
-
     /* Copy buttons: data-copy="text", or the nearest pre / code */
     document.addEventListener("click", function (e) {
       var b = e.target.closest(".copy"); if (!b) return;
