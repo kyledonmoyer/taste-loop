@@ -14,7 +14,10 @@
 
   function Wordmark(host) {
     this.host = host;
-    this.label = document.querySelector("[data-wm-fx]");
+    var box = host.closest("[data-wm-box]") || document;
+    this.label = box.querySelector("[data-wm-fx]");
+    this.only = host.hasAttribute("data-wm-only") ? +host.getAttribute("data-wm-only") : -1;
+    if (this.only >= 0) this.i = this.only;
     this.cv = canvas(10, 10);
     this.cv.setAttribute("aria-hidden", "true");
     this.ctx = this.cv.getContext("2d");
@@ -31,7 +34,13 @@
   Wordmark.prototype.build = function () {
     var cs = getComputedStyle(this.host), root = getComputedStyle(document.documentElement);
     var dpr = Math.min(2, devicePixelRatio || 1), fs = parseFloat(cs.fontSize);
-    var w = this.host.clientWidth, h = Math.round(fs * 1.55);
+    var mc = canvas(1, 1).getContext("2d");
+    mc.font = "400 " + fs + "px \"DM Sans\", system-ui, sans-serif";
+    try { mc.letterSpacing = (-0.045 * fs) + "px"; } catch (e) {}
+    var tw = mc.measureText(TEXT).width;
+    var left = this.host.getBoundingClientRect().left, room = document.documentElement.clientWidth - left - 6;
+    this.pad = Math.round(fs * 0.08);
+    var w = Math.max(this.host.clientWidth, Math.min(Math.ceil(tw + this.pad + fs * 1.1), room)), h = Math.round(fs * 1.62);
     this.dpr = dpr; this.fs = fs * dpr;
     this.W = Math.round(w * dpr); this.H = Math.round(h * dpr);
     this.cv.width = this.W; this.cv.height = this.H;
@@ -47,7 +56,7 @@
       x.font = font;
       try { x.letterSpacing = (-0.045 * self.fs) + "px"; } catch (e) {}
       x.fillStyle = col; x.textBaseline = "alphabetic";
-      x.fillText(TEXT, Math.round(self.fs * 0.02), Math.round(self.fs * 0.92));
+      x.fillText(TEXT, Math.round(self.pad * dpr), Math.round(self.fs * 0.95));
       return c;
     };
     this.T = paint(this.ink); this.TA = paint(this.acc); this.TG = paint(this.gold);
@@ -148,7 +157,30 @@
       }
       x.drawImage(this.T, 0, 0);
     } }
+,
+    { name: "Melt", draw: function (x, t) {
+      var s = this.step, k = t / 1000, amp = this.fs * .22;
+      for (var c = 0; c < this.W; c += s) {
+        var d = Math.max(0, Math.sin(c / this.W * 9 + k * .8) * .6 + Math.sin(c / this.W * 23 - k * 1.3) * .4);
+        d = d * d * amp;
+        if (d > .5) {
+          x.globalAlpha = .9; x.drawImage(this.TA, c, 0, s, this.H, c, d * .35, s, this.H);
+          x.globalAlpha = 1;
+        }
+        x.drawImage(this.T, c, 0, s, this.H, c, d, s, this.H);
+      }
+    } },
+    { name: "Prism", draw: function (x, t) {
+      var k = t / 1000, sp = this.fs * (.035 + .025 * Math.sin(k * .7)), a = k * .4;
+      x.globalCompositeOperation = this.add(); x.globalAlpha = .85;
+      x.drawImage(this.TA, Math.cos(a) * sp, Math.sin(a) * sp);
+      x.drawImage(this.TG, Math.cos(a + 2.1) * sp, Math.sin(a + 2.1) * sp);
+      x.globalAlpha = .55; x.drawImage(this.TA, Math.cos(a + 4.2) * sp * 1.6, Math.sin(a + 4.2) * sp * 1.6);
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+      x.drawImage(this.T, 0, 0);
+    } }
   ];
+  var SHOW = [0, 1, 2, 3, 4];
 
   /* the cut between looks: slabs jump sideways for a beat */
   function glitch(x, t, self) {
@@ -169,9 +201,10 @@
     var x = this.ctx; if (!this.T) return;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     x.clearRect(0, 0, this.W, this.H);
-    if (still) { FX[3].draw.call(this, x, 0); this.say(FX[3].name); return; }
+    if (still) { var si = this.only >= 0 ? this.only : 3; FX[si].draw.call(this, x, 0); this.say(FX[si].name); return; }
     var el = now - this.t0;
-    if (el > LOOK) { this.i = (this.i + 1) % FX.length; this.t0 = now; el = 0; }
+    if (this.only >= 0) { FX[this.only].draw.call(this, x, now); return; }
+    if (el > LOOK) { this.i = SHOW[(SHOW.indexOf(this.i) + 1) % SHOW.length]; this.t0 = now; el = 0; }
     if (el < GLITCH && this.cut) glitch(x, now, this); else FX[this.i].draw.call(this, x, now);
     this.say(FX[this.i].name);
   };
@@ -185,8 +218,8 @@
   };
 
   Wordmark.prototype.next = function () {
-    if (still) return;
-    this.i = (this.i + 1) % FX.length; this.t0 = performance.now(); this.cut = true;
+    if (still || this.only >= 0) return;
+    this.i = SHOW[(SHOW.indexOf(this.i) + 1) % SHOW.length]; this.t0 = performance.now(); this.cut = true;
   };
 
   Wordmark.prototype.loop = function () {
@@ -199,8 +232,8 @@
   };
 
   function boot() {
-    var host = document.querySelector("[data-wm]"); if (!host) return;
-    var go = function () { host.classList.add("wm-live"); host._wm = new Wordmark(host); };
+    var hosts = document.querySelectorAll("[data-wm]"); if (!hosts.length) return;
+    var go = function () { hosts.forEach(function (host) { host.classList.add("wm-live"); host._wm = new Wordmark(host); }); };
     if (document.fonts && document.fonts.load) document.fonts.load("400 100px \"DM Sans\"").then(go, go); else go();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

@@ -274,7 +274,7 @@ html.kd-keys .ax .tr:focus-visible i { box-shadow: 0 0 0 4px color-mix(in srgb, 
 
 /* Wordmark: the name run live through Photo Lab effects (wordmark.js) */
 .hero h1.wm { font-size: clamp(56px, 15vw, 112px); margin: 0 0 4px; cursor: pointer; line-height: 1; -webkit-tap-highlight-color: transparent; }
-.wm canvas { display: block; max-width: 100%; }
+.wm canvas { display: block; pointer-events: none; }
 .wm.wm-live .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wmfx { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px 0 12px; margin-bottom: 26px; border: 1px solid var(--line); border-radius: 999px;
   background: none; color: var(--acc); font: 500 11.5px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; cursor: pointer; transition: border-color .25s, background-color .25s; }
@@ -338,7 +338,7 @@ html.kd-keys .ax .tr:focus-visible i { box-shadow: 0 0 0 4px color-mix(in srgb, 
 <section class="hero">
   <div class="wrap">
     <div>
-      <h1 class="wm rv" data-wm title="Next effect"><span class="sr">Taste loop</span></h1>
+      <h1 class="wm rv" data-wm><span class="sr">Taste loop</span></h1>
       <button class="wmfx rv" type="button" id="wmNext" aria-label="Next effect"><span data-wm-fx>Pixel drip</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <p class="sub rv" style="--d:80ms">Build a component library by saying yes or no.</p>
       <p class="lede rv" style="--d:160ms">Claude makes a round of live components. You keep or remove each one, with a note when it’s close. Every round after is built only from what you kept, until it makes what you would have made.</p>
