@@ -96,23 +96,79 @@
         if (on2) run2++; else { if (run2 > 2) this.rows.push([x1, y0, run2, hash(y0 / step + 91)]); run2 = 0; }
       }
     }
+    /* Liquid Screen: the letters as a screen of tobacco / gold / cream sub-pixel cells.
+       Drip and drag run on this surface, so they read as light leaking off a display. */
+    var cs = Math.max(3, Math.round(this.fs * 0.042)), gap = Math.max(1, Math.round(cs * .16));
+    var sw = (cs - gap) / 3, trio = [this.acc, this.gold, this.ink];
+    this.cs = cs;
+    var LS = canvas(W, H), lx = LS.getContext("2d");
+    this.lcols = []; this.lrows = [];
+    var cover = function (cx, cy) {
+      var n = 0, on = 0;
+      for (var yy = cy + 1; yy < cy + cs; yy += Math.max(1, cs / 3)) for (var xx = cx + 1; xx < cx + cs; xx += Math.max(1, cs / 3)) {
+        var X = Math.min(W - 1, xx | 0), Y = Math.min(H - 1, yy | 0); n++; on += a[(Y * W + X) * 4 + 3] / 255;
+      }
+      return on / n;
+    };
+    var lastRow = {};
+    for (var cy = 0; cy < H; cy += cs) {
+      var rowEnd = -1;
+      for (var cx = 0; cx < W; cx += cs) {
+        var v = cover(cx, cy); if (v < .22) continue;
+        for (var k3 = 0; k3 < 3; k3++) {
+          lx.globalAlpha = Math.min(1, .35 + v * .8) * (k3 === 2 ? .9 : 1);
+          lx.fillStyle = trio[k3]; lx.fillRect(cx + k3 * sw, cy, Math.max(1, sw - gap * .5), cs - gap);
+        }
+        lastRow[cx] = cy + cs; rowEnd = cx + cs;
+      }
+      if (rowEnd > 0) this.lrows.push([rowEnd, cy, hash(cy / cs + 37)]);
+    }
+    lx.globalAlpha = 1;
+    for (var kx in lastRow) this.lcols.push([+kx, lastRow[kx], hash(+kx / cs + 5)]);
+    this.LS = LS;
+    /* drip / drag strips made of the same cells, fading out */
+    var cellStrip = function (vertical, len) {
+      var c = vertical ? canvas(cs, len) : canvas(len, cs), x = c.getContext("2d");
+      for (var p = 0; p < len; p += cs) {
+        var f = Math.pow(1 - p / len, 1.6);
+        for (var k4 = 0; k4 < 3; k4++) {
+          x.globalAlpha = f * (k4 === 2 ? .85 : 1); x.fillStyle = trio[k4];
+          if (vertical) x.fillRect(k4 * sw, p, Math.max(1, sw - gap * .5), cs - gap);
+          else x.fillRect(p + k4 * sw, 0, Math.max(1, sw - gap * .5), cs - gap);
+        }
+      }
+      return c;
+    };
+    this.LV = cellStrip(true, cs * 24); this.LH = cellStrip(false, cs * 40);
+    this.LB = blur(LS, 6);
     this.draw(performance.now());
+  };
+
+  /* a run of screen cells that fades along its length */
+  Wordmark.prototype.run = function (x, px, py, len, vertical, a) {
+    var cs = this.cs, src = vertical ? this.LV : this.LH;
+    for (var p = 0; p < len; p += cs) {
+      x.globalAlpha = a * Math.pow(1 - p / len, 1.4);
+      if (vertical) x.drawImage(src, 0, 0, cs, cs, px, py + p, cs, cs);
+      else x.drawImage(src, 0, 0, cs, cs, px + p, py, cs, cs);
+    }
+    x.globalAlpha = 1;
   };
 
   Wordmark.prototype.add = function () { return this.dark ? "lighter" : "multiply"; };
 
   var FX = [
     { name: "Pixel drip", draw: function (x, t) {
-      var s = this.step, k = t / 2600, max = this.fs * 0.5;
-      for (var i = 0; i < this.cols.length; i++) {
-        var c = this.cols[i], f = hash(Math.floor(c[0] / (s * 2)) + 7);
-        if (f > .55) continue;
+      var cs = this.cs, k = t / 2600, max = this.fs * 0.55;
+      for (var i = 0; i < this.lcols.length; i++) {
+        var c = this.lcols[i], f = c[2];
+        if (f > .5) continue;
         var env = .5 + .5 * Math.sin(6.2832 * (k * .5 + f * 1.4));
         env = env * env * env;
-        var len = Math.min(this.H - c[1], max * env * (.5 + f));
-        if (len > 1) { x.globalAlpha = .55 + .45 * env; x.drawImage(this.SV, c[0], c[1] - 1, s, len); }
+        var len = Math.floor(Math.min(this.H - c[1], max * env * (.5 + f)) / cs) * cs;
+        if (len >= cs) this.run(x, c[0], c[1], len, true, .5 + .5 * env);
       }
-      x.globalAlpha = 1; x.drawImage(this.T, 0, 0);
+      x.globalAlpha = 1; x.drawImage(this.LS, 0, 0);
     } },
     { name: "Chroma slices", draw: function (x, t) {
       var n = 9, bh = this.H / n, amp = this.fs * .05, k = t / 1000;
@@ -147,17 +203,16 @@
       if (this.dark) { x.globalCompositeOperation = "lighter"; x.globalAlpha = .25 * b; x.drawImage(this.TA, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; }
     } },
     { name: "Pixel drag", draw: function (x, t) {
-      var s = this.step, k = t / 3000, room = this.W;
-      for (var i = 0; i < this.rows.length; i++) {
-        var r = this.rows[i];
-        if (r[3] > .3) continue;
-        var env = .5 + .5 * Math.sin(6.2832 * (k * .5 + r[3] * 2.6));
-        var len = Math.min(room - r[0], this.fs * 1.6 * env * env * env);
-        if (len > 1) x.drawImage(this.SH, r[0] - 1, r[1], len, s);
+      var cs = this.cs, k = t / 3000, room = this.W;
+      for (var i = 0; i < this.lrows.length; i++) {
+        var r = this.lrows[i];
+        if (r[2] > .45) continue;
+        var env = .5 + .5 * Math.sin(6.2832 * (k * .5 + r[2] * 2.6));
+        var len = Math.floor(Math.min(room - r[0], this.fs * 1.6 * env * env * env) / cs) * cs;
+        if (len >= cs) this.run(x, r[0], r[1], len, false, 1);
       }
-      x.drawImage(this.T, 0, 0);
-    } }
-,
+      x.drawImage(this.LS, 0, 0);
+    } },
     { name: "Melt", draw: function (x, t) {
       var s = this.step, k = t / 1000, amp = this.fs * .22;
       for (var c = 0; c < this.W; c += s) {
@@ -178,7 +233,27 @@
       x.globalAlpha = .55; x.drawImage(this.TA, Math.cos(a + 4.2) * sp * 1.6, Math.sin(a + 4.2) * sp * 1.6);
       x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
       x.drawImage(this.T, 0, 0);
+    } },
+    { name: "Liquid screen", draw: function (x, t) {
+      var cs = this.cs, k = t / 4000;
+      /* the screen glows, light runs slowly down a few columns, a soft scan passes over */
+      x.globalCompositeOperation = this.dark ? "lighter" : "source-over";
+      x.globalAlpha = this.dark ? .45 : .18; x.drawImage(this.LB, 0, 0, this.W, this.H);
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+      for (var i = 0; i < this.lcols.length; i++) {
+        var c = this.lcols[i], f = c[2];
+        if (f > .7) continue;
+        var ph = (k * (.6 + f * .8) + f * 3) % 1;
+        var len = Math.floor(Math.min(this.H - c[1], this.fs * .6 * Math.sin(ph * 3.1416)) / cs) * cs;
+        if (len >= cs) this.run(x, c[0], c[1], len, true, .35 + .4 * Math.sin(ph * 3.1416));
+      }
+      x.globalAlpha = 1; x.drawImage(this.LS, 0, 0);
+      var sy = ((t / 5200) % 1) * this.H, band = this.fs * .18;
+      x.globalCompositeOperation = this.dark ? "lighter" : "source-over"; x.globalAlpha = this.dark ? .5 : .25;
+      x.drawImage(this.LS, 0, sy, this.W, band, 0, sy, this.W, band);
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
     } }
+
   ];
   var SHOW = [0, 1, 2, 3, 4];
 
