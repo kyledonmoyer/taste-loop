@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste loop docs</title>
+<meta name="claude:search" content="Documentation for Taste loop, an open-source kit for building a component library by keeping or removing live UI components in rounds with Claude Code. Covers setup, bringing a brand, the review app and its keys, Send links, the taste profile, focused loops, team rounds, writing rounds and the command-line tools. Dark docs page with a sticky section list and copyable code.">
+<meta name="description" content="How to run a taste loop: setup, your brand, the app, Send links, focused loops, team rounds, writing rounds and the tools.">
+<meta name="theme-color" content="#10100b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23c7a27a' stroke-width='2' stroke-dasharray='52 18' transform='rotate(-60 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23c7a27a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<style>
+.docs { display: grid; gap: 48px; padding-block: 56px 120px; }
+@media (min-width: 960px) { .docs { grid-template-columns: 220px minmax(0, 1fr); gap: 72px; } }
+
+.toc { position: sticky; top: 64px; z-index: 10; margin-inline: -20px; padding: 10px 20px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.toc::-webkit-scrollbar { display: none; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.toc a { display: block; white-space: nowrap; text-decoration: none; padding: 7px 12px; border-radius: 999px; font-size: 14px; color: var(--soft); transition: color .2s, background .2s; }
+.toc a:hover { color: var(--ink); }
+.toc a.on { color: var(--ink); background: var(--chip2); }
+.toc .label { display: none; }
+@media (min-width: 960px) {
+  .toc { top: 96px; align-self: start; margin: 0; padding: 0; background: none; backdrop-filter: none; border: 0; overflow: visible; }
+  .toc .label { display: block; margin: 0 0 16px 12px; }
+  .toc ol { flex-direction: column; gap: 1px; }
+  .toc a { padding: 7px 12px; border-radius: 10px; }
+  .toc ol li.sub a { padding-left: 24px; font-size: 13.5px; }
+}
+
+.doc { max-width: 760px; }
+.doc > header { display: grid; gap: 18px; margin-bottom: 64px; }
+.doc > header h1 { font-size: clamp(44px, 6vw, 72px); }
+.doc section { padding: 0 0 64px; margin-bottom: 64px; border-bottom: 1px solid var(--line); }
+.doc section:last-child { border: 0; }
+.doc h2 { font-size: clamp(30px, 3.4vw, 40px); margin-bottom: 20px; }
+.doc h3 { margin: 40px 0 12px; font-size: 19px; }
+.doc p, .doc li { color: var(--soft); }
+.doc p + p { margin-top: 14px; }
+.doc p b, .doc li b { color: var(--ink); font-weight: 500; }
+.doc a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--acc) 60%, transparent); text-underline-offset: 3px; }
+.doc :not(pre) > code { font-size: .86em; padding: 2px 6px; border-radius: 6px; background: var(--chip); color: var(--ink); white-space: nowrap; }
+.doc ul, .doc ol.list { padding-left: 1.2em; margin: 14px 0 0; display: grid; gap: 8px; }
+.doc ul li::marker { color: var(--acc); }
+.doc ol.list li::marker { color: var(--acc); font-variant-numeric: tabular-nums; }
+
+.code { position: relative; margin: 20px 0 0; border: 1px solid var(--line); border-radius: 14px; background: var(--stage); }
+.code pre { margin: 0; padding: 16px 52px 16px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.7; color: var(--ink); }
+.code .copy { position: absolute; top: 7px; right: 7px; }
+.code .c { color: var(--acc); }
+.code .m { color: var(--soft); }
+
+.steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 0; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13.5px; font-weight: 500;
+  color: var(--acc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent); }
+.steps b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 4px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 15px; }
+th { text-align: left; font: 500 11.5px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--acc); padding: 0 16px 12px 0; border-bottom: 1px solid var(--line); }
+td { padding: 13px 16px 13px 0; border-bottom: 1px solid var(--line); color: var(--soft); vertical-align: top; }
+td:first-child { color: var(--ink); white-space: nowrap; }
+td code { white-space: nowrap; }
+kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--line); font-size: 12px; color: var(--ink); background: var(--chip); }
+.tbl { overflow-x: auto; }
+@media (max-width: 600px) { td:first-child { white-space: normal; } table { font-size: 14px; } }
+
+.callout { margin-top: 24px; padding: 18px 20px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); }
+.callout p { color: var(--ink); }
+
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; color: var(--ink); font-weight: 500; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-top: 6px; border-right: 1.5px solid var(--acc); border-bottom: 1.5px solid var(--acc); transform: rotate(45deg); transition: transform .3s var(--ease); }
+details[open] summary::after { transform: rotate(-135deg); margin-top: 10px; }
+details p { padding: 0 0 20px; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Taste loop home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="52 18" stroke-linecap="round" transform="rotate(-60 16 16)"/><circle cx="16" cy="16" r="4.5" fill="currentColor"/></svg>
+      Taste loop
+    </a>
+    <nav aria-label="Site">
+      <a class="wide" href="./#how">How it works</a>
+      <a class="wide" href="./#try">Try it</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <a href="https://github.com/kyledonmoyer/taste-loop">GitHub</a>
+    </nav>
+    <div class="end">
+      <div class="ts" role="group" aria-label="Theme">
+        <button data-m="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <button data-m="light" aria-label="Light" title="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button data-m="system" aria-label="System" title="System"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <span class="label">Docs</span>
+    <ol id="toc">
+      <li><a href="#start">Quick start</a></li>
+      <li><a href="#brand">Your brand</a></li>
+      <li><a href="#app">The app</a></li>
+      <li><a href="#send">Send and read</a></li>
+      <li><a href="#profile">Your profile</a></li>
+      <li><a href="#rounds">How rounds are built</a></li>
+      <li><a href="#focus">Focused loops</a></li>
+      <li><a href="#teams">Team rounds</a></li>
+      <li><a href="#authoring">Writing a round</a></li>
+      <li><a href="#tools">Tools</a></li>
+      <li><a href="#files">Files</a></li>
+      <li><a href="#rules">Rules</a></li>
+      <li><a href="#faq">Questions</a></li>
+    </ol>
+  </nav>
+
+  <main class="doc" id="main">
+    <header>
+      <span class="label">Documentation</span>
+      <h1>Taste loop</h1>
+      <p class="lede">A keep or remove review of live components, in rounds, that converges on your taste. You make fast calls. Claude does the building and the remembering.</p>
+    </header>
+
+    <section id="start">
+      <h2>Quick start</h2>
+      <p>You need <a href="https://claude.com/claude-code">Claude Code</a>, a browser, and Node 18 or later for one small script. Nothing to install, nothing to build.</p>
+      <div class="code"><pre><span class="c">$</span> git clone https://github.com/kyledonmoyer/taste-loop
+<span class="c">$</span> cd taste-loop
+<span class="c">$</span> claude</pre><button class="copy" aria-label="Copy" data-copy="git clone https://github.com/kyledonmoyer/taste-loop&#10;cd taste-loop&#10;claude"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="ok ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></button></div>
+      <ol class="steps">
+        <li><div><b>Say “Start a taste loop.”</b>Claude asks a few short questions: what you’re building, your brand, three things whose feel you love, rules you already hold, where to start, and dark or light. Skip any.</div></li>
+        <li><div><b>Open <code>app/index.html</code></b>Round 1 is Calibration: nine taste questions asked as real components. About five minutes. A phone works too.</div></li>
+        <li><div><b>Tap Send and paste the link back.</b>Claude reads every vote and note, writes down what settled, and builds round 2 from your keeps.</div></li>
+        <li><div><b>Repeat.</b>Each round has fewer surprises and more keeps.</div></li>
+      </ol>
+      <h3 id="notes">Already have notes?</h3>
+      <p>Drop any Markdown files into <code>taste/notes/</code> before you start: taste notes, a brand guide, design principles, a list of things you love or hate. Claude reads them first, copies their rules into your profile, and only asks what they don’t answer. Add more any time and say “read my notes again.”</p>
+    </section>
+
+    <section id="brand">
+      <h2>Your brand</h2>
+      <p>Every round wears your brand from the first swipe. Give Claude anything you have, and it fills the app’s colours, fonts and corners in <code>app/grounds.css</code>, for dark and light.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>You give</th><th>Claude does</th></tr></thead>
+        <tbody>
+          <tr><td>Tokens</td><td>Maps W3C <code>tokens.json</code>, CSS variables, a Tailwind config or a Figma export straight across.</td></tr>
+          <tr><td>A URL</td><td>Reads the page and its stylesheets: background, text, accent, borders, corners, fonts.</td></tr>
+          <tr><td>Hex codes</td><td>Darkest becomes the dark background, lightest the light one, most saturated the accent.</td></tr>
+          <tr><td>Font names</td><td>Loads Google Fonts directly. Licensed fonts get the closest Google stand-in, named in your profile.</td></tr>
+          <tr><td>A screenshot</td><td>Reads background, text, accent, roundness and the feel of the type.</td></tr>
+          <tr><td>Nothing yet</td><td>Starts on warm neutrals. Calibration finds your taste.</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin-top:20px">The other theme is derived: same hue, lightness flipped, contrast checked. Change it any time by saying so (“warmer accent”, a new hex, a new font). Every round re-skins at once, because components only use these variables.</p>
+    </section>
+
+    <section id="app">
+      <h2>The app</h2>
+      <p>One component at a time, full size, on a quiet stage. Open <code>app/index.html</code> straight from the folder, or put the folder anywhere you can open it on a phone: a local server, a private host, a preview deploy.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Action</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Keep / Remove</td><td>The big buttons, swipe right or left, or <kbd>→</kbd> <kbd>←</kbd></td></tr>
+          <tr><td>Note</td><td><kbd>N</kbd> or the pencil. A keep with a note means “like it, change this.”</td></tr>
+          <tr><td>Undo</td><td><kbd>Z</kbd>, or Undo in the toast after every vote</td></tr>
+          <tr><td>Grid</td><td><kbd>G</kbd>: the whole round at a glance. Tap any item to vote again. <b>Kept</b> shows your library.</td></tr>
+          <tr><td>Dark / Light / Both</td><td><kbd>T</kbd> flips, <kbd>B</kbd> shows both side by side. Every item works in both.</td></tr>
+          <tr><td>Focus</td><td><kbd>F</kbd> switches between focused loops, once there’s more than one</td></tr>
+          <tr><td>Tint / Strength</td><td>Chips and a slider under the card, on items that have them</td></tr>
+          <tr><td>Replay / Slow</td><td><kbd>R</kbd> and <kbd>S</kbd> on motion items</td></tr>
+          <tr><td>Send</td><td>Share sheet on phones, copies a link on desktop. Votes also stay in this browser.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="send">
+      <h2>Send and read</h2>
+      <p>Send makes one link that carries every vote and note. Paste it to Claude, which runs:</p>
+      <div class="code"><pre>node tools/votes.mjs "<span class="m">&lt;link&gt;</span>" --save</pre><button class="copy" aria-label="Copy" data-copy='node tools/votes.mjs "<link>" --save'><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="ok ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></button></div>
+      <p style="margin-top:20px">It prints every keep, remove and note by item name, the settings you left on each item, and your calibration result, then logs the link to <code>taste/votes.jsonl</code>. Nothing is ever lost: you can ask to see every remove again.</p>
+      <div class="callout"><p>The link is the only transport. No server, no account, no tracking. Your votes go where you paste them.</p></div>
+    </section>
+
+    <section id="profile">
+      <h2>Your profile</h2>
+      <p><code>taste/profile.md</code> is your taste, written down: what you’re building, your brand, your references, and <b>Decisions</b>. A decision is a standing call in your words, with the round it came from and the date.</p>
+      <div class="code"><pre><span class="c">## Decisions</span>
+- One accent colour. Everything else is ink.  <span class="m">(Calibration: colour, restrained)</span>
+- Reminders say what to do, never what’s late. <span class="m">(R2 #4 note)</span>
+- Swipe a row to mark it watered, with Undo.   <span class="m">(R3 #7 keep)</span></pre></div>
+      <p style="margin-top:20px">Once a call is written down, Claude never asks it again and never breaks it. When a newer note disagrees, the note wins and the profile is updated. See <a href="https://github.com/kyledonmoyer/taste-loop/blob/main/examples/example-profile.md">a worked example</a> for Fernway, a made-up plant-care app.</p>
+    </section>
+
+    <section id="rounds">
+      <h2>How rounds are built</h2>
+      <p>Each round comes only from your keeps and notes, in this order:</p>
+      <ol class="list">
+        <li><b>Rechecks.</b> Removes you think were mis-swipes come back.</li>
+        <li><b>Every note answered.</b> One item per kept-with-a-note, doing exactly what the note asked.</li>
+        <li><b>Variations of strong keeps.</b> Two to four versions of what you praised, as options inside one item when the difference is a setting.</li>
+        <li><b>New component types</b> your system doesn’t have yet, built in the style your keeps settled.</li>
+      </ol>
+      <p style="margin-top:20px">Claude never invents a new direction. At most one item a round is labelled “New idea.” Rounds run 12 to 20 items while you refine, up to about 50 when you explore a new area. Every keep goes into your library (<code>TL_KEEPS</code>), newest version of each component first.</p>
+    </section>
+
+    <section id="focus">
+      <h2>Focused loops</h2>
+      <p>Work on one subject at a time. Say <b>“let’s do some backgrounds”</b>, <b>“a bunch of order tickets”</b>, <b>“just motion”</b> or <b>“our icons.”</b> Claude asks where it will live and what it should never be, writes a short brief to <code>taste/focus/&lt;name&gt;.md</code>, then builds a first round of 10 to 16 clearly different takes.</p>
+      <ul>
+        <li>Each focus has its own track in the <b>Focus</b> menu and its own <b>Kept</b> library.</li>
+        <li>Surfaces get a <b>tint</b> and a <b>strength</b>. What you leave on goes out with your vote.</li>
+        <li>Motion items get <b>Replay</b> and <b>Slow</b>, with each timing written under it.</li>
+        <li>Your global decisions still apply inside every focus.</li>
+      </ul>
+      <p style="margin-top:20px">Starters for backgrounds, one component and motion live in <code>.claude/skills/taste-loop/starters/</code>.</p>
+    </section>
+
+    <section id="teams">
+      <h2>Team rounds</h2>
+      <p>Run the same round with a team, each person on their own computer, blind.</p>
+      <ol class="steps">
+        <li><div><b>Share the app with <code>?team</code></b>Send asks each person’s name once, and their link carries it.</div></li>
+        <li><div><b>Collect links in one place</b>A Slack thread, a GitHub issue, a doc. Opening someone else’s link never merges their votes.</div></li>
+        <li><div><b>Say “alignment and consensus”</b>Claude runs the team tool and writes one page: what everyone kept, what everyone removed, and the split calls as the meeting agenda, most divided first.</div></li>
+        <li><div><b>Fold in what the team agreed</b>Only consensus goes into the library and the profile. Open questions come back next round as options.</div></li>
+      </ol>
+      <div class="code"><pre>node tools/team.mjs --issue owner/repo#12 --expect "Sam,Ana,Lee"</pre><button class="copy" aria-label="Copy" data-copy='node tools/team.mjs --issue owner/repo#12 --expect "Sam,Ana,Lee"'><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="ok ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></button></div>
+    </section>
+
+    <section id="authoring">
+      <h2>Writing a round</h2>
+      <p>Claude writes rounds for you, but the format is simple if you want to read or edit one. One file per round, <code>app/rounds/round-N.js</code>, listed in <code>app/rounds/index.js</code>.</p>
+      <div class="code"><pre>TL.round({
+  id: 4,                    <span class="m">// never reused</span>
+  focus: "ui",              <span class="m">// "ui", or a focus like "backgrounds"</span>
+  title: "Inputs",
+  blurb: "What this round is and what it was built from.",
+  items: [
+    { id: 1,                <span class="m">// permanent; append only</span>
+      name: "Price slider",
+      kind: "Slider",       <span class="m">// the component family</span>
+      from: "R3 #12 note: thumb too big",
+      ground: "dark",
+      html: '&lt;div class="s"&gt;…&lt;/div&gt;',
+      css: "@@ .s { … }",   <span class="m">// @@ becomes the item's own scope</span>
+      init(root) { … }      <span class="m">// optional; return a cleanup</span>
+    }
+  ]
+});</pre></div>
+      <h3>Ground variables</h3>
+      <p>Items use only these for colour, type and corners, never literals. That is what makes every item work in dark and light, and re-skin when your brand changes.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Variable</th><th>For</th></tr></thead>
+        <tbody>
+          <tr><td><code>--bg --ink --muted</code></td><td>Page, text, secondary text</td></tr>
+          <tr><td><code>--acc</code></td><td>The accent: active and selected states</td></tr>
+          <tr><td><code>--line --chip --chip2</code></td><td>Hairlines, faint fill, stronger fill</td></tr>
+          <tr><td><code>--fill --on-fill</code></td><td>The one filled button, and the text on it</td></tr>
+          <tr><td><code>--up --down</code></td><td>Positive and negative</td></tr>
+          <tr><td><code>--panel --tip</code></td><td>Raised panel, opaque popover</td></tr>
+          <tr><td><code>--font --font-num</code></td><td>Body font, number font</td></tr>
+          <tr><td><code>--r --r-sm</code></td><td>Panel radius, control radius</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="tools">
+      <h2>Tools</h2>
+      <h3 style="margin-top:0"><code>tools/votes.mjs</code></h3>
+      <div class="tbl"><table>
+        <tbody>
+          <tr><td><code>"&lt;link&gt;"</code></td><td>Print every vote and note, by round, with item names</td></tr>
+          <tr><td><code>--save</code></td><td>Also append the link to <code>taste/votes.jsonl</code></td></tr>
+          <tr><td><code>--history</code></td><td>Everything ever sent, newest link winning</td></tr>
+          <tr><td><code>--status</code></td><td>Every focus: its rounds, what’s voted, when last sent</td></tr>
+        </tbody>
+      </table></div>
+      <h3><code>tools/team.mjs</code></h3>
+      <div class="tbl"><table>
+        <tbody>
+          <tr><td><code>"&lt;link&gt;" …</code></td><td>Everyone’s links as arguments</td></tr>
+          <tr><td><code>--file links.txt</code></td><td>Any text with links in it, like a pasted thread</td></tr>
+          <tr><td><code>--issue owner/repo#12</code></td><td>Every link in a GitHub issue and its comments</td></tr>
+          <tr><td><code>--round N</code></td><td>Which round. Default: the newest anyone voted</td></tr>
+          <tr><td><code>--expect 5</code></td><td>Or a list of names. Holds results until everyone is in</td></tr>
+          <tr><td><code>--now</code></td><td>Show results even if someone is missing</td></tr>
+          <tr><td><code>--no-write</code></td><td>Print only. Otherwise writes <code>taste/team/round-N-alignment.html</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="files">
+      <h2>Files</h2>
+      <div class="tbl"><table>
+        <tbody>
+          <tr><td><code>app/index.html</code></td><td>The review app</td></tr>
+          <tr><td><code>app/grounds.css</code></td><td>Your brand, dark and light</td></tr>
+          <tr><td><code>app/rounds/</code></td><td>One file per round, plus <code>index.js</code>: which rounds load and your library</td></tr>
+          <tr><td><code>taste/notes/</code></td><td>Your own notes, read before round 1</td></tr>
+          <tr><td><code>taste/profile.md</code></td><td>Your taste and standing decisions</td></tr>
+          <tr><td><code>taste/focus/</code></td><td>One brief per focused loop</td></tr>
+          <tr><td><code>taste/votes.jsonl</code></td><td>Every link you’ve sent</td></tr>
+          <tr><td><code>.claude/skills/taste-loop/</code></td><td>The skill: how Claude runs the loop, the interview, how to write a round, starters</td></tr>
+          <tr><td><code>examples/</code></td><td>A made-up profile, to show the shape</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="rules">
+      <h2>Rules</h2>
+      <ul>
+        <li><b>Ids are permanent.</b> Votes are stored by round and item. Append, never renumber, never delete a round. To retire an item, hide it from the library.</li>
+        <li><b>Variables only.</b> No colour literals in items, so everything works in both themes.</li>
+        <li><b>Real content.</b> Copy and numbers from your domain, written the way your industry writes them. Never placeholder text or grey blocks.</li>
+        <li><b>Every vote is recoverable.</b> The Grid shows every vote. <code>--history</code> prints everything ever sent.</li>
+        <li><b>Your words win.</b> When a note contradicts the profile, the note is newer.</li>
+      </ul>
+    </section>
+
+    <section id="faq">
+      <h2>Questions</h2>
+      <details><summary>Do I need Claude Code?</summary><p>The app runs anywhere, but Claude builds the rounds and keeps your profile. The skill in <code>.claude/skills/</code> is written for Claude Code.</p></details>
+      <details><summary>Does anything leave my computer?</summary><p>No. Votes live in your browser and travel only as the link you choose to paste.</p></details>
+      <details><summary>How many rounds until it fits?</summary><p>Usually a handful. Calibration settles the big calls in one round; notes do the rest. The original run reached a near-perfect keep rate in 24 rounds.</p></details>
+      <details><summary>Can I start from my existing design system?</summary><p>Yes. Point Claude at your tokens or components during setup. Kept components can move back into your real system as they settle.</p></details>
+      <details><summary>Can I use it on a phone?</summary><p>Yes. Swipe to vote, and Send opens the share sheet. Host the folder anywhere your phone can reach.</p></details>
+    </section>
+
+    <div class="pager">
+      <a class="btn" href="./">← Taste loop</a>
+      <a class="btn fill" href="https://github.com/kyledonmoyer/taste-loop">Get the kit</a>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="52 18" stroke-linecap="round" transform="rotate(-60 16 16)"/><circle cx="16" cy="16" r="4.5" fill="currentColor"/></svg>Taste loop</a>
+    <span>MIT licence. Made by <a href="https://kyledonmoyer.com">Kyle Donmoyer</a>.</span>
+    <nav aria-label="Footer"><a href="./">Home</a><a href="https://github.com/kyledonmoyer/taste-loop">GitHub</a></nav>
+  </div>
+</footer>
+
+<script>
+{
+  /* Scrollspy: highlight the section in view, keep it visible in the phone strip */
+  const links = [...document.querySelectorAll("#toc a")];
+  const secs = links.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const toc = document.querySelector(".toc");
+  let cur = null;
+  function spy() {
+    let on = secs[0];
+    for (const s of secs) if (s.getBoundingClientRect().top < 160) on = s;
+    if (on === cur) return;
+    cur = on;
+    links.forEach((a) => {
+      const hit = a.getAttribute("href") === "#" + on.id;
+      a.classList.toggle("on", hit);
+      if (hit && toc.scrollWidth > toc.clientWidth) toc.scrollTo({ left: a.offsetLeft - 20, behavior: "smooth" });
+    });
+  }
+  addEventListener("scroll", spy, { passive: true });
+  spy();
+}
+</script>
+</body>
+</html>

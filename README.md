@@ -8,6 +8,8 @@ This started as the UI review behind [kyledonmoyer.com](https://kyledonmoyer.com
 five days, ending near a 100% keep rate. [`examples/example-profile.md`](examples/example-profile.md) shows what a
 profile looks like after a few rounds (a made-up app, not anyone's real taste).
 
+**Website and docs:** [kyledonmoyer.github.io/taste-loop](https://kyledonmoyer.github.io/taste-loop/) (source in `site/`).
+
 **See it first:** [the Taste loop page](https://kyledonmoyer.com/experiments/taste-loop/) replays a real 24-round run,
 and `demo/taste-loop-demo.html` (open it in a browser) lets you try round 1 before you install anything.
 
