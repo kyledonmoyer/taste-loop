@@ -36,13 +36,13 @@ code, kbd, pre { font-family: var(--mono); font-size: .88em; }
 @media (min-width: 900px) { .wrap { width: min(100% - 96px, var(--max)); } }
 
 /* ---- Top bar ---- */
-.bar {
-  position: sticky; top: 0; z-index: 20;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  border-bottom: 1px solid transparent; transition: border-color .4s;
-}
-.bar.is-scrolled { border-bottom-color: var(--line); }
+.bar { position: sticky; top: 0; z-index: 20; --bs: 0; }
+/* The bar never changes colour: it stays clear over the page, and as you scroll a frosted layer and a soft shadow
+   ease in with the scroll itself (--bs, 0 to 1 over the first ~140px, set in site.js). Its fill is the top of
+   the page's own glow (--bar-bg, set by the page), so it looks exactly as it did at the top. */
+.bar::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--bs);
+  background: var(--bar-bg, color-mix(in srgb, var(--bg) 82%, transparent)) var(--bg) top center / 100% var(--bar-bg-h, 100%) no-repeat;
+  box-shadow: 0 14px 40px -12px rgba(0, 0, 0, .55), 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent); }
 .bar .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; letter-spacing: -.01em; }
 .bw { position: relative; display: inline-block; font-size: 16.5px; font-weight: 500; letter-spacing: -.025em; color: var(--ink); }

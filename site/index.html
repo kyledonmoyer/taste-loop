@@ -293,7 +293,6 @@ html.kd-keys .ax .tr:focus-visible i { box-shadow: 0 0 0 4px color-mix(in srgb, 
 .glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .topglow { position: absolute; top: 0; left: 0; right: 0; height: clamp(620px, 95vh, 980px); z-index: -1; pointer-events: none; }
 .topglow canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.bar:not(.is-scrolled) { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .glow canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 </style>
 </head>
@@ -753,7 +752,13 @@ Saved to taste/votes.jsonl</pre>
   new ResizeObserver(reBloom).observe(glow);
   /* the same light from above, behind the hero (the homepage's Top glow) */
   const tg = $("topglow"), tcv = tg.querySelector("canvas");
-  let tt = 0; new ResizeObserver(() => { clearTimeout(tt); tt = setTimeout(() => bloom(tg, tcv, true), 120); }).observe(tg);
+  let tt = 0; new ResizeObserver(() => { clearTimeout(tt); tt = setTimeout(() => {
+    bloom(tg, tcv, true);
+    /* the bar keeps this light once you scroll: same picture, pinned to the top of the window */
+    tcv.toBlob((bl) => { if (!bl) return; const bar = document.querySelector(".bar"); if (!bar) return;
+      if (bar._bgu) URL.revokeObjectURL(bar._bgu); bar._bgu = URL.createObjectURL(bl);
+      bar.style.setProperty("--bar-bg", `url(${bar._bgu})`); bar.style.setProperty("--bar-bg-h", tg.clientHeight + "px"); }, "image/png");
+  }, 120); }).observe(tg);
 
   /* ---- Demo: the page keeps scrolling until you click into the app; leaving it hands the scroll back ---- */
   const tf = document.querySelector(".try-frame");

@@ -29,7 +29,12 @@
 
     /* Top bar hairline once the page scrolls */
     var bar = document.querySelector(".bar");
-    var onScroll = function () { if (bar) bar.classList.toggle("is-scrolled", scrollY > 8); };
+    var onScroll = function () {
+      if (!bar) return;
+      var k = Math.min(1, Math.max(0, scrollY / 140)); k = k * k * (3 - 2 * k); /* eased with the scroll, never a pop */
+      bar.style.setProperty("--bs", k.toFixed(3));
+      bar.classList.toggle("is-scrolled", scrollY > 8);
+    };
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
     /* Reveal */
