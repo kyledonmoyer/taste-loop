@@ -10,6 +10,11 @@ and on the whole round), taps **Send**, and pastes the link to you. You read it,
 and build the next round **only from their keeps and notes**. Round by round you get more precise. The person makes
 fast calls; you do the building and the remembering.
 
+Notes can be long, and any item can carry **screenshots** (paste, drop or pick an image in its note). They stay in the
+person's browser; Send hands them over beside the link as `taste-r<round>-<item>-<n>.jpg`, and `votes.mjs` lists
+which item each belongs to. Look at every one before building the next round: a screenshot is usually the reference
+they mean ("more like this"), not a bug report. If the link says an item has screenshots and none came with it, ask.
+
 The app is `app/` (open `app/index.html`, no build). Rounds are `app/rounds/round-N.js`, listed in
 `app/rounds/index.js`. Their taste is written down in `taste/profile.md`. Their votes are logged in
 `taste/votes.jsonl`. If the project has no `app/` yet, copy the kit's `app/`, `tools/` and `taste/` folders in first.

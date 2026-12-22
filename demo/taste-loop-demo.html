@@ -173,11 +173,27 @@
 
   .note { display: none; margin-top: 4px; }
   .note.on { display: block; }
-  .note input, .rn textarea {
+  .note textarea, .rn textarea {
     width: 100%; border: 0; border-radius: 10px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--line);
     color: var(--ui); font: 400 15px/1.4 "DM Sans", system-ui, sans-serif; letter-spacing: 0; padding: 11px 14px; outline: none; -webkit-user-select: text; user-select: text; }
-  .note input:focus, .rn textarea:focus { box-shadow: inset 0 0 0 1px rgba(199,162,122,.6); }
-  .note input::placeholder, .rn textarea::placeholder { color: var(--dim); }
+  .note textarea:focus, .rn textarea:focus { box-shadow: inset 0 0 0 1px rgba(199,162,122,.6); }
+  .note textarea::placeholder, .rn textarea::placeholder { color: var(--dim); }
+  .note textarea { display: block; resize: none; overflow-y: hidden; max-height: 40vh; text-transform: none; padding-right: 48px; }
+  .note .nbox { position: relative; }
+  .note .shotBtn { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--dim); }
+  .note .shotBtn:hover, .note .shotBtn:focus-visible { color: var(--tobacco); background: rgba(255,255,255,.05); }
+  .note.drop .nbox textarea { box-shadow: inset 0 0 0 1px var(--tobacco); background: rgba(199,162,122,.08); }
+  .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .shots:empty { display: none; }
+  .shot { position: relative; width: 72px; height: 54px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255,255,255,.04); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center;
+    background: rgba(16,16,11,.78); color: var(--ui); opacity: 0; transition: opacity .15s; }
+  .shot:hover button, .shot button:focus-visible { opacity: 1; }
+  @media (hover: none) { .shot button { opacity: 1; } }
+  .shot button svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+  .ncount { text-align: right; font-size: 10.5px; color: var(--dim); margin-top: 4px; min-height: 0; }
+  .ncount:empty { display: none; }
   .rn textarea { resize: vertical; min-height: 76px; text-transform: none; }
   .rn label { display: block; text-align: left; text-transform: uppercase; font-size: 10.5px; color: var(--tobacco); margin-bottom: 8px; }
 
@@ -597,7 +613,17 @@ window.TL_FOCI = {};
       <span class="mbtn__lbl">Undo</span>
     </button>
   </div>
-  <div class="note" id="note"><input id="noteIn" type="text" maxlength="280" placeholder="What do you like or not about this one? (optional)" autocomplete="off" enterkeyhint="done"></div>
+  <div class="note" id="note">
+    <div class="nbox">
+      <textarea id="noteIn" rows="1" maxlength="4000" placeholder="What do you like or not about this one? Paste or drop a screenshot too. (optional)" autocomplete="off" enterkeyhint="done"></textarea>
+      <button type="button" class="shotBtn" id="shotBtn" title="Add a screenshot" aria-label="Add a screenshot">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+      </button>
+      <input type="file" id="shotFile" accept="image/*" multiple hidden>
+    </div>
+    <div class="shots" id="shots"></div>
+    <div class="ncount" id="ncount"></div>
+  </div>
 
   <div class="votes">
     <button type="button" class="vote vote--drop" id="drop" aria-label="Remove (left arrow)" disabled>
@@ -612,7 +638,7 @@ window.TL_FOCI = {};
   <div class="sheet" id="sheet" hidden>
     <div class="seg gmode" role="group" aria-label="Show" id="gmode"><button type="button" data-m="round" aria-pressed="true">This round</button><button type="button" data-m="kept" aria-pressed="false">Kept <b id="keptN"></b></button></div>
     <p class="about" id="about"></p>
-    <div class="rn"><label for="rnoteGrid">Note on the whole round</label><textarea id="rnoteGrid" maxlength="1200" placeholder="Anything across the round: what to push, what to drop, what's missing. (optional)"></textarea></div>
+    <div class="rn"><label for="rnoteGrid">Note on the whole round</label><textarea id="rnoteGrid" maxlength="4000" placeholder="Anything across the round: what to push, what to drop, what's missing. (optional)"></textarea></div>
     <div class="grid" id="grid"></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -727,7 +753,7 @@ window.TL_FOCI = {};
   function putVote(r, id, v) { setRec(r, id, v, noteOf(r, id)); save(); }
   function clearVote(r, id) { var n = noteOf(r, id); if (n) V[r][id] = [-1, now(), n]; else if (V[r]) delete V[r][id]; save(); }
   function putNote(r, id, note) {
-    note = String(note || "").trim().slice(0, 280);
+    note = String(note || "").trim().slice(0, 4000);
     var v = voteOf(r, id);
     V[r] = V[r] || {};
     if (v == null && !note) delete V[r][id]; else V[r][id] = [v == null ? -1 : v, now(), note];
@@ -759,6 +785,8 @@ window.TL_FOCI = {};
         if (x[2]) o.t[id] = x[2];
       });
       if (RN[r]) { o.note = RN[r]; any = true; }
+      var sc = {}; Object.keys(SH || {}).forEach(function (base) { var p = base.split("-"); if (+p[0] === r && SH[base].length) sc[p[1]] = SH[base].length; });
+      if (Object.keys(sc).length) { o.s = sc; any = true; }
       if (TU[r] && Object.keys(TU[r]).length) { o.a = TU[r]; any = true; }
       var kn = KN[r] || {}, ks = Object.keys(kn).filter(function (id) { return kn[id] && Object.keys(kn[id]).length; });
       if (ks.length) { o.k = {}; ks.forEach(function (id) { o.k[id] = kn[id]; }); any = true; }
@@ -1088,7 +1116,7 @@ window.TL_FOCI = {};
     var w = $("wait"); w.hidden = false; w.innerHTML = "";
     var h = document.createElement("div"); h.textContent = "That's all " + items().length + " in " + R.title + ".";
     var rn = document.createElement("div"); rn.className = "rn";
-    rn.innerHTML = '<label for="rnoteEnd">Note on the whole round</label><textarea id="rnoteEnd" maxlength="1200" placeholder="Anything across the round: what to push, what to drop, what\'s missing. (optional)"></textarea>';
+    rn.innerHTML = '<label for="rnoteEnd">Note on the whole round</label><textarea id="rnoteEnd" maxlength="4000" placeholder="Anything across the round: what to push, what to drop, what\'s missing. (optional)"></textarea>';
     var s = document.createElement("button"); s.className = "send"; s.style.margin = "0 auto"; s.innerHTML = UIR.icon("share") + "<span>Send to Claude</span>";
     s.addEventListener("click", send);
     w.appendChild(h);
@@ -1135,7 +1163,7 @@ window.TL_FOCI = {};
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (typing(e)) {
-      if (e.target === $("noteIn") && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); commitNote(); $("noteIn").blur(); if (!noteOf(R.id, cur && cur.it.id)) noteOpen(false); }
+      if (e.target === $("noteIn") && ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape")) { e.preventDefault(); commitNote(); $("noteIn").blur(); if (!noteOf(R.id, cur && cur.it.id)) noteOpen(false); }
       return;
     }
     if (e.key === "ArrowRight" || e.key === "y") { e.preventDefault(); vote(1); }
@@ -1158,21 +1186,135 @@ window.TL_FOCI = {};
     nWrap.classList.toggle("on", !!on);
     if (on && focus) setTimeout(function () { nIn.focus(); }, 0);
   }
+  function grow() { nIn.style.height = "auto"; nIn.style.height = Math.min(nIn.scrollHeight + 2, innerHeight * .4) + "px"; nIn.style.overflowY = nIn.scrollHeight + 2 > innerHeight * .4 ? "auto" : "hidden";
+    var left = 4000 - nIn.value.length; $("ncount").textContent = left < 400 ? left + " left" : ""; }
   function syncNote() {
-    var n = cur ? noteOf(R.id, cur.it.id) : "";
+    var n = cur ? noteOf(R.id, cur.it.id) : "", sh = cur ? shotsOf(R.id, cur.it.id) : 0;
     nIn.value = n;
-    $("noteBtn").classList.toggle("has", !!n);
-    noteOpen(!!n);
+    $("noteBtn").classList.toggle("has", !!n || sh > 0);
+    noteOpen(!!n || sh > 0);
+    grow(); paintShots();
   }
   function commitNote() { if (!cur) return; var was = noteOf(R.id, cur.it.id), v = nIn.value.trim(); if (v !== was) putNote(R.id, cur.it.id, v); $("noteBtn").classList.toggle("has", !!v); }
   var nt = 0;
-  nIn.addEventListener("input", function () { clearTimeout(nt); nt = setTimeout(commitNote, 400); });
+  nIn.addEventListener("input", function () { grow(); clearTimeout(nt); nt = setTimeout(commitNote, 400); });
   nIn.addEventListener("blur", commitNote);
-  $("noteBtn").addEventListener("click", function () { var on = !nWrap.classList.contains("on"); if (!on) commitNote(); noteOpen(on, on); });
+  $("noteBtn").addEventListener("click", function () { var on = !nWrap.classList.contains("on"); if (!on) commitNote(); noteOpen(on, on); if (on) setTimeout(grow, 0); });
+
+  /* ───── Screenshots on a note ─────
+     Paste, drop or pick an image. Kept in this browser (IndexedDB), never in the link: the link only says how many
+     each item has, and Send hands the files over beside it (share sheet on phones, downloads on a computer),
+     named taste-r<round>-<item>-<n>.jpg so Claude can match them up. */
+  var SH = {}; // "r-id" -> [{ k, url }]
+  var db = null;
+  function idb(fn) {
+    if (db) return fn(db);
+    if (!window.indexedDB) return;
+    var q = indexedDB.open(NS + "-shots", 1);
+    q.onupgradeneeded = function () { q.result.createObjectStore("s"); };
+    q.onsuccess = function () { db = q.result; fn(db); };
+  }
+  function shotKey(r, id) { return r + "-" + id; }
+  function shotsOf(r, id) { return (SH[shotKey(r, id)] || []).length; }
+  function loadShots() {
+    idb(function (d) {
+      var tx = d.transaction("s", "readonly"), st = tx.objectStore("s"), req = st.openCursor();
+      req.onsuccess = function () {
+        var c = req.result; if (!c) { syncNote(); syncCounts(); return; }
+        var k = String(c.key), base = k.split("/")[0];
+        (SH[base] = SH[base] || []).push({ k: k, blob: c.value, url: URL.createObjectURL(c.value) });
+        c.continue();
+      };
+    });
+  }
+  function shrink(file) {
+    return new Promise(function (ok) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var m = 1800, sc = Math.min(1, m / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+        var x = c.getContext("2d"); x.fillStyle = "#10100b"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) { ok(b || file); }, "image/jpeg", .88);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); ok(null); };
+      img.src = u;
+    });
+  }
+  function addShots(files) {
+    if (!cur) return;
+    var r = R.id, id = cur.it.id, base = shotKey(r, id);
+    files = [].filter.call(files || [], function (f) { return f && /^image\//.test(f.type); }).slice(0, 6);
+    if (!files.length) return;
+    Promise.all(files.map(shrink)).then(function (bs) {
+      idb(function (d) {
+        var tx = d.transaction("s", "readwrite"), st = tx.objectStore("s");
+        bs.forEach(function (b) {
+          if (!b) return;
+          var k = base + "/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          st.put(b, k); (SH[base] = SH[base] || []).push({ k: k, blob: b, url: URL.createObjectURL(b) });
+        });
+        tx.oncomplete = function () {
+          if (voteOf(r, id) == null && !noteOf(r, id)) { V[r] = V[r] || {}; V[r][id] = [-1, now(), ""]; save(); }
+          noteOpen(true); paintShots(); $("noteBtn").classList.add("has"); syncCounts();
+          toast(bs.length > 1 ? bs.length + " screenshots added" : "Screenshot added");
+        };
+      });
+    });
+  }
+  function dropShot(k) {
+    if (!cur) return;
+    var base = shotKey(R.id, cur.it.id), a = SH[base] || [];
+    SH[base] = a.filter(function (s0) { if (s0.k === k) URL.revokeObjectURL(s0.url); return s0.k !== k; });
+    idb(function (d) { d.transaction("s", "readwrite").objectStore("s").delete(k); });
+    paintShots(); syncCounts();
+  }
+  function paintShots() {
+    var el = $("shots"); if (!el) return;
+    var a = cur ? SH[shotKey(R.id, cur.it.id)] || [] : [];
+    el.innerHTML = a.map(function (s0, i) {
+      return '<div class="shot"><img src="' + s0.url + '" alt="Screenshot ' + (i + 1) + '"><button type="button" data-k="' + s0.k + '" aria-label="Remove screenshot ' + (i + 1) + '"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>';
+    }).join("");
+  }
+  $("shots").addEventListener("click", function (e) { var b = e.target.closest("button[data-k]"); if (b) dropShot(b.dataset.k); });
+  $("shotBtn").addEventListener("click", function () { $("shotFile").click(); });
+  $("shotFile").addEventListener("change", function () { addShots(this.files); this.value = ""; });
+  nIn.addEventListener("paste", function (e) {
+    var fs = [].slice.call((e.clipboardData && e.clipboardData.files) || []);
+    if (fs.length) { e.preventDefault(); addShots(fs); }
+  });
+  /* drop anywhere on the page while reviewing */
+  document.addEventListener("dragover", function (e) { if (cur && !gridOpen() && e.dataTransfer && [].indexOf.call(e.dataTransfer.types, "Files") >= 0) { e.preventDefault(); noteOpen(true); nWrap.classList.add("drop"); } });
+  document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) nWrap.classList.remove("drop"); });
+  document.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length && cur && !gridOpen()) { e.preventDefault(); nWrap.classList.remove("drop"); addShots(e.dataTransfer.files); } });
+  /* ⌘V with a screenshot on the clipboard, even when the note isn't open */
+  document.addEventListener("paste", function (e) {
+    if (typing(e) || !cur || gridOpen()) return;
+    var fs = [].slice.call((e.clipboardData && e.clipboardData.files) || []);
+    if (fs.length) { e.preventDefault(); addShots(fs); }
+  });
+  function allShots() {
+    var out = [];
+    Object.keys(SH).forEach(function (base) {
+      var p = base.split("-"); (SH[base] || []).forEach(function (s0, i) { out.push({ r: +p[0], id: +p[1], n: i + 1, blob: s0.blob }); });
+    });
+    return out.sort(function (a, b) { return a.r - b.r || a.id - b.id || a.n - b.n; });
+  }
+  function shotName(s0) { return "taste-r" + s0.r + "-" + pad2(s0.id) + "-" + s0.n + ".jpg"; }
+  function saveShots() {
+    allShots().forEach(function (s0, i) {
+      setTimeout(function () {
+        var a = document.createElement("a"), u = URL.createObjectURL(s0.blob);
+        a.href = u; a.download = shotName(s0); document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      }, i * 250);
+    });
+  }
+  loadShots();
   function wireRoundNote(ta) {
     ta.value = RN[R.id] || "";
     var t = 0;
-    function put() { var v = ta.value.trim().slice(0, 1200); if (v) RN[R.id] = v; else delete RN[R.id]; save(); }
+    function put() { var v = ta.value.trim().slice(0, 4000); if (v) RN[R.id] = v; else delete RN[R.id]; save(); }
     ta.addEventListener("input", function () { clearTimeout(t); t = setTimeout(put, 400); });
     ta.addEventListener("blur", put);
   }
@@ -1308,7 +1450,16 @@ window.TL_FOCI = {};
     commitNote();
     if (!payload().length) { toast("Nothing to send yet"); return; }
     if (TEAM && !ME) { askWho(true); return; }
-    var url = link(), coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    var url = link(), coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches, shots = allShots();
+    if (shots.length) {
+      var files = shots.map(function (s0) { return new File([s0.blob], shotName(s0), { type: "image/jpeg" }); });
+      if (coarse && navigator.canShare && navigator.canShare({ files: files })) {
+        navigator.share({ files: files, text: url }).catch(function (e) { if (e && e.name !== "AbortError") copy(url); });
+        return;
+      }
+      copy(url, shots.length);
+      return;
+    }
     if (coarse && navigator.share) { navigator.share({ url: url }).catch(function (e) { if (e && e.name !== "AbortError") copy(url); }); return; }
     copy(url);
   }
@@ -1331,8 +1482,12 @@ window.TL_FOCI = {};
   document.addEventListener("pointerdown", function (e) { if (!$("whoBox").hidden && !e.target.closest("#whoBox, #send, #whoBtn")) $("whoBox").hidden = true; });
   $("whoIn").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); $("whoBox").hidden = true; } });
   syncWho();
-  function copy(url) {
-    function ok() { toast("Link copied · paste it to Claude"); }
+  function copy(url, nShots) {
+    function ok() {
+      if (!nShots) { toast("Link copied · paste it to Claude"); return; }
+      saveShots();
+      toast("Link copied · " + nShots + (nShots > 1 ? " screenshots" : " screenshot") + " saved to Downloads. Attach them with the link", 5200);
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
     function fallback() {
       var t = document.createElement("textarea"); t.value = url; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();

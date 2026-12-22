@@ -31,11 +31,13 @@ function report(data, rounds) {
     };
     const total = R ? R.items.length : "?";
     out.push(`\nRound ${o.r}${R && R.title ? ` · ${R.title}` : ""}: ${o.y.length} kept, ${o.n.length} removed of ${total}`);
-    const ids = [...new Set([...o.y, ...o.n, ...Object.keys(o.t || {}).map(Number), ...Object.keys(o.k || {}).map(Number)])].sort((a, b) => a - b);
+    const ids = [...new Set([...o.y, ...o.n, ...Object.keys(o.t || {}).map(Number), ...Object.keys(o.k || {}).map(Number), ...Object.keys(o.s || {}).map(Number)])].sort((a, b) => a - b);
     for (const id of ids) {
-      const v = o.y.includes(id) ? "KEEP  " : o.n.includes(id) ? "REMOVE" : (o.t || {})[id] ? "NOTE  " : "KNOBS ";
-      const note = (o.t || {})[id], kn = knobText((o.k || {})[id]);
-      out.push(`  ${v} ${String(id).padStart(2, "0")} ${name(id)}${kn ? `\n         [${kn}]` : ""}${note ? `\n         "${note}"` : ""}`);
+      const v = o.y.includes(id) ? "KEEP  " : o.n.includes(id) ? "REMOVE" : (o.t || {})[id] ? "NOTE  " : (o.s || {})[id] ? "SHOT  " : "KNOBS ";
+      const note = (o.t || {})[id], kn = knobText((o.k || {})[id]), sn = +((o.s || {})[id] || 0);
+      /* screenshots travel beside the link as files: taste-r<round>-<item>-<n>.jpg */
+      const shots = sn ? Array.from({ length: sn }, (_, i) => `taste-r${o.r}-${String(id).padStart(2, "0")}-${i + 1}.jpg`).join(", ") : "";
+      out.push(`  ${v} ${String(id).padStart(2, "0")} ${name(id)}${kn ? `\n         [${kn}]` : ""}${note ? `\n         "${note}"` : ""}${shots ? `\n         screenshot${sn > 1 ? "s" : ""}: ${shots}` : ""}`);
     }
     if (R) {
       const unvoted = R.items.filter((x) => !o.y.includes(x.id) && !o.n.includes(x.id)).map((x) => x.id);
