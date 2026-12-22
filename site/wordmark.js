@@ -399,17 +399,9 @@
       x.drawImage(this.T, 0, 0);
     } },
     { name: "Liquid screen", draw: function (x, t) {
-      var cs = this.cs, k = t / 4000;
-      /* the whole screen breathes brighter and back, light runs slowly down a few columns */
+      /* the whole screen breathes brighter and back; no drips (Sort drip does that) */
       var br = .5 + .5 * Math.sin(t / 2600 * 6.2832 / 2);
       this.shine(x, .9 + .9 * br);
-      for (var i = 0; i < this.lcols.length; i++) {
-        var c = this.lcols[i], f = c[2];
-        if (f > .7) continue;
-        var ph = (k * (.6 + f * .8) + f * 3) % 1;
-        var len = Math.floor(Math.min(this.H - c[1], this.fs * .6 * Math.sin(ph * 3.1416)) / cs) * cs;
-        if (len >= cs) this.run(x, c[0], c[1], len, true, .35 + .4 * Math.sin(ph * 3.1416));
-      }
       x.drawImage(this.LS, 0, 0);
       if (this.dark) { x.globalCompositeOperation = "lighter"; x.globalAlpha = .18 * br; x.drawImage(this.LS, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; }
     } },
@@ -463,7 +455,7 @@
       x.fillStyle = g; x.fillRect(0, 0, this.W, this.H); x.restore();
     } }
   ];
-  var SHOW = [8, 2, 9, 7, 11, 1, 10, 3, 12];
+  var SHOW = [8, 2, 9, 11, 1, 7, 10, 3, 12];
 
   /* the cut between looks: slabs jump sideways for a beat */
   function glitch(x, t, self) {
